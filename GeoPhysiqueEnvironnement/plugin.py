@@ -28,8 +28,18 @@ class GeoPhysiquePlugin:
         self.action = None
         self.about_action = None
         self.dock = None
+        self.provider = None
+
+    def initProcessing(self):
+        """Ajoute les outils TGS à la boîte Traitements (appelé aussi par qgis_process, sans interface)."""
+        if self.provider is None:
+            from qgis.core import QgsApplication
+            from .toolbox.provider import TgsProvider
+            self.provider = TgsProvider()
+            QgsApplication.processingRegistry().addProvider(self.provider)
 
     def initGui(self):
+        self.initProcessing()
         icon = QIcon(os.path.join(PLUGIN_DIR, "icons", "plugin.png"))
         self.action = QAction(icon, "TGS - TerraGeo Science", self.iface.mainWindow())
         self.action.setToolTip(_t("Analyses topographiques, morphométriques, géomorphologiques et hydrologiques"))
@@ -41,6 +51,10 @@ class GeoPhysiquePlugin:
         self.iface.addToolBarIcon(self.action)
 
     def unload(self):
+        if self.provider is not None:
+            from qgis.core import QgsApplication
+            QgsApplication.processingRegistry().removeProvider(self.provider)
+            self.provider = None
         if self.action:
             self.iface.removePluginMenu(MENU, self.action)
             self.iface.removeToolBarIcon(self.action)

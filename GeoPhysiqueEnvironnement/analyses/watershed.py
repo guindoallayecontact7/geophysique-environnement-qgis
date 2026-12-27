@@ -234,7 +234,8 @@ def larger_stream(st, cell, radius_m):
 
 # --------------------------------------------------------------------------- tâche complète
 def run_one_click(params, ctx, fb):
-    """params : lon, lat, ou x, y avec dem_path (MNT actif) ; snap_radius_m ; subbasins ; fill."""
+    """params : lon, lat, ou x, y avec dem_path (MNT actif) ; snap_radius_m ; subbasins ; fill ;
+    dem_folder (dossier des MNT téléchargés, réutilisés d'un appel à l'autre)."""
     p = dict({"snap_radius_m": SNAP_M, "subbasins": True, "band": 1, "fill": "fill", "dem_path": None}, **params)
     fill = {"fill": p["fill"], "max_depth": p.get("max_depth")}
     radius = float(p["snap_radius_m"])
@@ -250,7 +251,7 @@ def run_one_click(params, ctx, fb):
         check_grid(ctx.grid(path, p["band"]))
     else:
         epsg, x, y = to_utm(float(p["lon"]), float(p["lat"]))
-        folder = os.path.join(ctx.workspace, "Acquisition", "one_click")
+        folder = p.get("dem_folder") or os.path.join(ctx.workspace, "Acquisition", "one_click")
         path, complete = locate(ctx, x, y, epsg, radius, folder, fill, sub(0, 55))
     grid, mask, cell = trace(ctx, path, p["band"], x, y, radius, fill, sub(55, 60))
     n = int(mask.sum())

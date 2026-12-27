@@ -1,7 +1,8 @@
 [general]
 name=TGS - TerraGeo Science
 description=Click a river, get its watershed: automatic DEM download, basin and sub-basin delineation, 30 morphometric parameters, maps and a PDF report. Terrain, landform and hydrology analysis. English and French.
-version=3.0.1
+version=3.1.0
+hasProcessingProvider=yes
 author=Allaye GUINDO
 email=guindo.allaye.contact@gmail.com
 qgisMinimumVersion=3.34
@@ -12,14 +13,20 @@ about=TGS turns one click on a river into a complete watershed study. It downloa
     .
     The other pages cover terrain (slope, aspect, hillshade, contours, hypsometry), curvatures, TPI, TRI, VRM, TWI, SPI and LS indices, landforms (Weiss, Wood), D8, MFD and D-Infinity flow routing, Strahler and Shreve stream orders, topographic profiles, A4 maps, statistics (TXT, CSV, Excel) and the download of DEMs, Landsat, Sentinel and ALOS PALSAR images.
     .
+    Eight tools are also in the Processing Toolbox, for batch runs, models and qgis_process.
+    .
     Interface and reports in English and French. Computations run in the background with NumPy and SciPy, both supplied with QGIS. Check the results before any scientific interpretation.
     .
     FR - Cliquez sur une rivière : TGS télécharge le MNT Copernicus 30 m, délimite le bassin entier et ses sous-bassins, calcule environ 30 paramètres morphométriques et écrit un rapport PDF avec cartes, formules et méthode. L'interface et les rapports existent en français et en anglais.
 homepage=https://github.com/guindoallayecontact7/geophysique-environnement-qgis
 repository=https://github.com/guindoallayecontact7/geophysique-environnement-qgis
 tracker=https://github.com/guindoallayecontact7/geophysique-environnement-qgis/issues
-tags=watershed delineation,basin,river,stream network,report,download,sentinel,landsat,stac,copernicus,srtm,hydrology,dem,terrain,slope,aspect,hillshade,contour,watershed,catchment,morphometry,geomorphology,curvature,twi,strahler,profile
+tags=processing,batch,model,watershed delineation,basin,river,stream network,report,download,sentinel,landsat,stac,copernicus,srtm,hydrology,dem,terrain,slope,aspect,hillshade,contour,watershed,catchment,morphometry,geomorphology,curvature,twi,strahler,profile
 changelog=
+    3.1.0
+    - Eight tools in the Processing toolbox: one-click watershed, watersheds from outlets, automatic watersheds, sub-basins, stream network, terrain index, curvature and landforms.
+    - They run in batch, in the model designer and with qgis_process.
+    - FR : huit outils dans la boîte Traitements, utilisables en lot, dans un modèle et avec qgis_process.
     3.0.1
     - Two messages at the top of the panel were still in French in the English interface.
     3.0.0

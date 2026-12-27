@@ -20,6 +20,10 @@ One click on a river, and TGS:
 
 The other pages cover slope, aspect, hillshade, contours, hypsometry, curvatures, TPI, TRI, VRM, TWI, SPI, LS, landforms (Weiss, Wood), D8 / MFD / D-Infinity routing, Strahler and Shreve orders, profiles, A4 maps, statistics, and the download of DEMs, Landsat, Sentinel and ALOS PALSAR images. The interface and reports are in English and French.
 
+## Processing tools
+
+Eight tools are in the QGIS Processing Toolbox: one-click watershed, watersheds from outlets, automatic watersheds, sub-basins, stream network, terrain index, curvature and landforms. They run in batch, in models and with `qgis_process`: [list, fields and examples](GeoPhysiqueEnvironnement/docs/PROCESSING.md).
+
 ## Install
 
 In QGIS (3.34 or later): **Plugins > Manage and Install Plugins**, search for **TGS**. Or download the zip from [Releases](https://github.com/guindoallayecontact7/geophysique-environnement-qgis/releases) and use **Install from ZIP**. QGIS 4 is declared compatible but has not been tested.
@@ -36,7 +40,7 @@ From the outlet of the Wegnia basin (Mali), the one-click tool finds 1,149.6 km�
 
 **Cliquez sur une rivière, obtenez son bassin versant.** TGS télécharge le MNT Copernicus 30 m sans compte, agrandit la zone jusqu'à contenir tout le bassin, délimite le bassin et ses sous-bassins, calcule environ 30 paramètres morphométriques et écrit un rapport PDF avec cartes, formules, méthode et limites.
 
-Installation : **Extensions > Installer/Gérer les extensions**, chercher **TGS**. Pour un premier essai sans Internet, ouvrez le panneau et cliquez sur **Essayer avec l'exemple de Wegnia (Mali)**. L'interface suit la langue de QGIS ; elle se change aussi sur la page d'accueil. Détails : [README de l'extension](GeoPhysiqueEnvironnement/README.md), [méthodes](GeoPhysiqueEnvironnement/docs/METHODES.md), [acquisition de données](GeoPhysiqueEnvironnement/docs/ACQUISITION.md).
+Installation : **Extensions > Installer/Gérer les extensions**, chercher **TGS**. Pour un premier essai sans Internet, ouvrez le panneau et cliquez sur **Essayer avec l'exemple de Wegnia (Mali)**. L'interface suit la langue de QGIS ; elle se change aussi sur la page d'accueil. Huit outils sont aussi dans la boîte Traitements, pour le lot, les modèles et la ligne de commande ([liste et exemples](GeoPhysiqueEnvironnement/docs/PROCESSING.md)). Détails : [README de l'extension](GeoPhysiqueEnvironnement/README.md), [méthodes](GeoPhysiqueEnvironnement/docs/METHODES.md), [acquisition de données](GeoPhysiqueEnvironnement/docs/ACQUISITION.md).
 
 Anciennement GeoPhysique & Environnement ; le dossier technique `GeoPhysiqueEnvironnement` est conservé.
 
