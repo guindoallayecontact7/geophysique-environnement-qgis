@@ -12,6 +12,7 @@ import re
 
 from osgeo import gdal, ogr, osr
 
+from ..i18n import _t
 from . import http as H
 from .catalogs import CATALOGS, SOURCE_BY_ID
 
@@ -57,7 +58,7 @@ def job_search(params, ctx, fb):
         fb.check()
         src = SOURCE_BY_ID[sid]
         cat = CATALOGS[src["catalog"]]
-        fb.info("Recherche : {} ({})".format(src["label"], cat.name))
+        fb.info(_t("Recherche : {} ({})").format(src["label"], cat.name))
         try:
             found = cat.search(src, aoi, params["start"], params["end"], params["cloud_max"], params["limit"],
                                params["creds"].get(src.get("auth")), fb)
@@ -106,7 +107,7 @@ def warp_to_zone(sources, dest, aoi, srs_mode, project_wkt, cut_shape, fb, resam
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     first = gdal.Open(sources[0])
     if first is None:
-        raise RuntimeError("GDAL ne peut pas lire {}".format(sources[0]))
+        raise RuntimeError(_t("GDAL ne peut pas lire {}").format(sources[0]))
     src_wkt = first.GetProjection()
     first = None
     dst = _dst_srs(srs_mode, aoi, src_wkt, project_wkt)
@@ -124,7 +125,7 @@ def warp_to_zone(sources, dest, aoi, srs_mode, project_wkt, cut_shape, fb, resam
     if ds is None:
         if fb.is_canceled():
             fb.check()
-        raise RuntimeError("Échec de la découpe GDAL : {}".format(gdal.GetLastErrorMsg()))
+        raise RuntimeError(_t("Échec de la découpe GDAL : {}").format(gdal.GetLastErrorMsg()))
     ds = None
     if os.path.exists(dest):
         os.remove(dest)
@@ -208,7 +209,7 @@ def _download(params, fb):
         for k in keys:
             jobs.append((sc, src, k))
     if not jobs:
-        raise RuntimeError("Aucun fichier à télécharger : cochez au moins une scène et une bande.")
+        raise RuntimeError(_t("Aucun fichier à télécharger : cochez au moins une scène et une bande."))
     n = len(jobs)
     for i, (sc, src, key) in enumerate(jobs):
         fb.check()
@@ -226,7 +227,7 @@ def _download(params, fb):
                 fb.progress(base_pct + 100.0 / n)
                 continue
             if zone_mode:
-                fb.info("Lecture de la zone d'étude : {}".format(label))
+                fb.info(_t("Lecture de la zone d'étude : {}").format(label))
                 dest = os.path.join(folder, _safe(key) + ".tif")
                 warp_to_zone([_gdal_name(url, headers)], dest, aoi, params["srs_mode"], params["project_wkt"],
                              params["cut_shape"], fb, resampling=_resampling(key, src))
@@ -235,7 +236,7 @@ def _download(params, fb):
             else:
                 fname = asset.get("filename") or (_safe(key) + _ext(url, asset))
                 dest = os.path.join(folder, fname)
-                fb.info("Téléchargement : {} ({})".format(label, H.human_size(asset.get("size")) or "taille inconnue"))
+                fb.info(_t("Téléchargement : {} ({})").format(label, H.human_size(asset.get("size")) or _t("taille inconnue")))
 
                 def prog(got, total, b=base_pct):
                     if total:
@@ -244,7 +245,7 @@ def _download(params, fb):
                 outputs.append(dest)
                 gname = _readable(dest)
                 if gname and params.get("clip_after"):
-                    fb.info("Découpe et reprojection : {}".format(os.path.basename(dest)))
+                    fb.info(_t("Découpe et reprojection : {}").format(os.path.basename(dest)))
                     cut = os.path.splitext(dest)[0] + "_zone.tif"
                     warp_to_zone([gname], cut, aoi, params["srs_mode"], params["project_wkt"],
                                  params["cut_shape"], fb, resampling=_resampling(key, src))
@@ -263,16 +264,16 @@ def _download(params, fb):
         fb.check()
         src = SOURCE_BY_ID[sid]
         dest = os.path.join(root, _safe(sid), "MNT_{}_{}.tif".format(_safe(sid), stamp))
-        fb.info("Mosaïque et découpe du MNT {} ({} dalle(s))…".format(src["label"], len(parts)))
+        fb.info(_t("Mosaïque et découpe du MNT {} ({} dalle(s))…").format(src["label"], len(parts)))
         try:
             warp_to_zone(parts, dest, aoi, params["srs_mode"], params["project_wkt"], params["cut_shape"], fb,
                          resampling="bilinear", nodata=-9999)
             outputs.append(dest)
-            rasters.append((dest, "MNT {}".format(src["label"]), "MNT"))
+            rasters.append((dest, _t("MNT {}").format(src["label"]), "MNT"))
         except Exception as exc:  # noqa: BLE001
             if fb.is_canceled():
                 fb.check()
-            errors.append("MNT {} : {}".format(src["label"], exc))
+            errors.append(_t("MNT {} : {}").format(src["label"], exc))
     _write_journal(root, stamp, params, outputs, errors)
     return {"outputs": outputs, "rasters": rasters, "errors": errors, "folder": root}
 
@@ -297,15 +298,15 @@ def _write_journal(root, stamp, params, outputs, errors):
     os.makedirs(root, exist_ok=True)
     path = os.path.join(root, "journal_acquisition_{}.txt".format(stamp))
     with open(path, "w", encoding="utf-8") as f:
-        f.write("TGS - TerraGeo Science : acquisition du {}\n".format(stamp))
-        f.write("Zone d'étude (WGS 84) : {}\n".format(params["aoi"]["bbox"]))
-        f.write("Mode : {} ; SCR : {}\n\n".format(params["mode"], params["srs_mode"]))
+        f.write(_t("TGS - TerraGeo Science : acquisition du {}\n").format(stamp))
+        f.write(_t("Zone d'étude (WGS 84) : {}\n").format(params["aoi"]["bbox"]))
+        f.write(_t("Mode : {} ; SCR : {}\n\n").format(params["mode"], params["srs_mode"]))
         for sc in params["scenes"]:
-            f.write("Scène {} ({}, {})\n".format(sc["title"], sc["source"], sc["date"]))
-        f.write("\nFichiers produits :\n")
+            f.write(_t("Scène {} ({}, {})\n").format(sc["title"], sc["source"], sc["date"]))
+        f.write(_t("\nFichiers produits :\n"))
         for o in outputs:
             f.write("  {}\n".format(o))
         if errors:
-            f.write("\nErreurs :\n")
+            f.write(_t("\nErreurs :\n"))
             for e in errors:
                 f.write("  {}\n".format(e))

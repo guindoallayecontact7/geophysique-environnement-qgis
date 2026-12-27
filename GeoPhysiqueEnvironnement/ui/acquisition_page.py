@@ -15,6 +15,7 @@ from qgis.core import (
 )
 from qgis.gui import QgsFileWidget, QgsMapLayerComboBox, QgsRubberBand
 
+from ..i18n import _t
 from ..acquisition import catalogs as C
 from ..acquisition.jobs import job_download, job_search, utm_epsg
 from ..acquisition.http import human_size
@@ -23,7 +24,7 @@ from .pages import Page, _filter
 from .widgets import Form, check, combo, ispin, note
 
 WGS84 = QgsCoordinateReferenceSystem("EPSG:4326")
-GROUP = "TGS - Acquisition"
+GROUP = _t("TGS - Acquisition")
 CHECKED, UNCHECKED = Qt.CheckState.Checked, Qt.CheckState.Unchecked
 
 
@@ -48,7 +49,7 @@ def _checkable(text, checked, data=None):
 
 
 class AcquisitionPage(Page):
-    key, caption = "acquisition", "Acquisition de données"
+    key, caption = "acquisition", _t("Acquisition de données")
 
     # ------------------------------------------------------------------ construction
     def build(self):
@@ -57,55 +58,55 @@ class AcquisitionPage(Page):
         self.scenes = []
         self.footprints = None
         self.lay.addWidget(note(
-            "Recherche et téléchargement de MNT et d'images (Landsat, Sentinel, ALOS PALSAR) sur la zone "
+            _t("Recherche et téléchargement de MNT et d'images (Landsat, Sentinel, ALOS PALSAR) sur la zone "
             "d'étude. Les sources COG ne lisent que la zone : un MNT de bassin versant prend quelques "
-            "secondes. Les sources marquées « compte » demandent un compte gratuit (voir « Comptes »)."))
+            "secondes. Les sources marquées « compte » demandent un compte gratuit (voir « Comptes »).")))
         self._build_aoi()
         self._build_sources()
-        self.run_button("RECHERCHER LES SCÈNES DISPONIBLES", self.search)
+        self.run_button(_t("RECHERCHER LES SCÈNES DISPONIBLES"), self.search)
         self._build_results()
         self._build_download()
-        self.run_button("TÉLÉCHARGER LES SCÈNES COCHÉES", self.download)
+        self.run_button(_t("TÉLÉCHARGER LES SCÈNES COCHÉES"), self.download)
         self._build_accounts()
 
     def _build_aoi(self):
-        f = Form("1. Zone d'étude")
-        self.aoi_info = QLabel("Aucune zone d'étude définie.")
+        f = Form(_t("1. Zone d'étude"))
+        self.aoi_info = QLabel(_t("Aucune zone d'étude définie."))
         self.aoi_info.setWordWrap(True)
         self.aoi_info.setStyleSheet("color:#b35806;font-weight:bold;")
         f.full(self.aoi_info)
         row = QHBoxLayout()
         for text, slot, tip in (
-                ("Dessiner un rectangle", self.draw_rect, "Appuyez, faites glisser puis relâchez sur la carte"),
-                ("Emprise de la carte", self.from_canvas, "Partie de la carte actuellement visible"),
-                ("Emprise du MNT actif", self.from_dem, "Rectangle englobant le MNT choisi en haut du panneau")):
+                (_t("Dessiner un rectangle"), self.draw_rect, _t("Appuyez, faites glisser puis relâchez sur la carte")),
+                (_t("Emprise de la carte"), self.from_canvas, _t("Partie de la carte actuellement visible")),
+                (_t("Emprise du MNT actif"), self.from_dem, _t("Rectangle englobant le MNT choisi en haut du panneau"))):
             b = QPushButton(text)
             b.setToolTip(tip)
             b.clicked.connect(slot)
             row.addWidget(b)
         f.lay.addRow(row)
         self.vfile = QgsFileWidget()
-        self.vfile.setFilter("Vecteurs (*.shp *.gpkg *.geojson *.json *.kml *.kmz *.gml *.sqlite *.tab)")
+        self.vfile.setFilter(_t("Vecteurs (*.shp *.gpkg *.geojson *.json *.kml *.kmz *.gml *.sqlite *.tab)"))
         h = QHBoxLayout()
         h.addWidget(self.vfile, 1)
-        b = QPushButton("Importer")
+        b = QPushButton(_t("Importer"))
         b.clicked.connect(self.from_file)
         h.addWidget(b)
-        f.lay.addRow(QLabel("Fichier de limite"), h)
+        f.lay.addRow(QLabel(_t("Fichier de limite")), h)
         self.vlayer = QgsMapLayerComboBox()
         self.vlayer.setFilters(_filter("VectorLayer"))
         h = QHBoxLayout()
         h.addWidget(self.vlayer, 1)
-        self.only_sel = check("Sélection seule", False, "N'utiliser que les entités sélectionnées de la couche")
+        self.only_sel = check(_t("Sélection seule"), False, _t("N'utiliser que les entités sélectionnées de la couche"))
         h.addWidget(self.only_sel)
-        b = QPushButton("Utiliser")
+        b = QPushButton(_t("Utiliser"))
         b.clicked.connect(self.from_layer)
         h.addWidget(b)
-        f.lay.addRow(QLabel("Couche du projet"), h)
+        f.lay.addRow(QLabel(_t("Couche du projet")), h)
         grid = QGridLayout()
         self.coord = {}
-        for i, (k, lab, lo, hi, v) in enumerate((("n", "Nord", -90, 90, 13.6), ("s", "Sud", -90, 90, 13.0),
-                                                  ("o", "Ouest", -180, 180, -8.6), ("e", "Est", -180, 180, -7.9))):
+        for i, (k, lab, lo, hi, v) in enumerate((("n", _t("Nord"), -90, 90, 13.6), ("s", _t("Sud"), -90, 90, 13.0),
+                                                  ("o", _t("Ouest"), -180, 180, -8.6), ("e", _t("Est"), -180, 180, -7.9))):
             sp = QDoubleSpinBox()
             sp.setRange(lo, hi)
             sp.setDecimals(5)
@@ -115,22 +116,22 @@ class AcquisitionPage(Page):
             self.coord[k] = sp
             grid.addWidget(QLabel(lab), i // 2, 2 * (i % 2))
             grid.addWidget(sp, i // 2, 2 * (i % 2) + 1)
-        b = QPushButton("Appliquer les coordonnées")
-        b.setToolTip("Latitudes et longitudes en degrés décimaux (WGS 84) ; ouest et sud négatifs")
+        b = QPushButton(_t("Appliquer les coordonnées"))
+        b.setToolTip(_t("Latitudes et longitudes en degrés décimaux (WGS 84) ; ouest et sud négatifs"))
         b.clicked.connect(self.from_coords)
         grid.addWidget(b, 2, 0, 1, 4)
-        f.lay.addRow(QLabel("Coordonnées GPS"), grid)
+        f.lay.addRow(QLabel(_t("Coordonnées GPS")), grid)
         self.lay.addWidget(f)
 
     def _build_sources(self):
-        f = Form("2. Données recherchées")
+        f = Form(_t("2. Données recherchées"))
         h = QHBoxLayout()
-        self.kind = combo([("Toutes", ""), ("MNT", "MNT"), ("Optique", "Optique"), ("Radar", "Radar")])
-        self.res = combo([("Toutes résolutions", 1e9), ("≤ 10 m", 10), ("≤ 30 m", 30), ("≤ 100 m", 100),
+        self.kind = combo([(_t("Toutes"), ""), (_t("MNT"), "MNT"), (_t("Optique"), "Optique"), ("Radar", "Radar")])
+        self.res = combo([(_t("Toutes résolutions"), 1e9), ("≤ 10 m", 10), ("≤ 30 m", 30), ("≤ 100 m", 100),
                           ("≤ 1 000 m", 1000)])
         h.addWidget(self.kind)
         h.addWidget(self.res)
-        f.lay.addRow(QLabel("Type, résolution"), h)
+        f.lay.addRow(QLabel(_t("Type, résolution")), h)
         self.src_list = QListWidget()
         self.src_list.setMinimumHeight(150)
         f.full(self.src_list)
@@ -149,14 +150,14 @@ class AcquisitionPage(Page):
         h.addWidget(QLabel("au"))
         h.addWidget(self.d1)
         h.addStretch(1)
-        f.lay.addRow(QLabel("Période d'acquisition"), h)
-        self.cloud = ispin(30, 0, 100, " %", "Couverture nuageuse maximale (images optiques)")
-        f.row("Nuages au plus", self.cloud)
-        self.cover = ispin(0, 0, 100, " %", "Part minimale de la zone d'étude couverte par la scène "
-                                           "(100 % = couverture intégrale)")
-        f.row("Couverture de la zone au moins", self.cover)
-        self.limit = ispin(30, 1, 500, "", "Nombre maximal de scènes par source")
-        f.row("Scènes par source au plus", self.limit)
+        f.lay.addRow(QLabel(_t("Période d'acquisition")), h)
+        self.cloud = ispin(30, 0, 100, " %", _t("Couverture nuageuse maximale (images optiques)"))
+        f.row(_t("Nuages au plus"), self.cloud)
+        self.cover = ispin(0, 0, 100, " %", _t("Part minimale de la zone d'étude couverte par la scène "
+                                           "(100 % = couverture intégrale)"))
+        f.row(_t("Couverture de la zone au moins"), self.cover)
+        self.limit = ispin(30, 1, 500, "", _t("Nombre maximal de scènes par source"))
+        f.row(_t("Scènes par source au plus"), self.limit)
         self.lay.addWidget(f)
 
     def _fill_sources(self):
@@ -169,14 +170,14 @@ class AcquisitionPage(Page):
         for s in C.SOURCES:
             if (kind and s["kind"] != kind) or s["res"] > res:
                 continue
-            self.src_list.addItem(_checkable("[{}] {}".format(s["kind"], C.source_line(s)), s["id"] in kept, s["id"]))
+            self.src_list.addItem(_checkable("[{}] {}".format(_t(s["kind"]), C.source_line(s)), s["id"] in kept, s["id"]))
 
     def _build_results(self):
-        box = QGroupBox("3. Scènes trouvées")
+        box = QGroupBox(_t("3. Scènes trouvées"))
         v = QVBoxLayout(box)
         self.table = QTableWidget(0, 7)
-        self.table.setHorizontalHeaderLabels(["", "Date", "Source", "Scène", "Nuages %", "Couverture %",
-                                              "Taille"])
+        self.table.setHorizontalHeaderLabels(["", "Date", "Source", _t("Scène"), _t("Nuages %"), _t("Couverture %"),
+                                              _t("Taille")])
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setAlternatingRowColors(True)
@@ -186,11 +187,11 @@ class AcquisitionPage(Page):
         self.table.itemChanged.connect(self._on_check)
         self.table.cellDoubleClicked.connect(lambda r, c: self.show_metadata())
         v.addWidget(self.table)
-        v.addWidget(note("Triées par date (cliquez un en-tête pour changer le tri). Double-clic : métadonnées."))
+        v.addWidget(note(_t("Triées par date (cliquez un en-tête pour changer le tri). Double-clic : métadonnées.")))
         h = QHBoxLayout()
-        for text, slot in (("Tout cocher", lambda: self._check_all(True)),
-                           ("Tout décocher", lambda: self._check_all(False)),
-                           ("Métadonnées", self.show_metadata), ("Zoomer sur la scène", self.zoom_scene)):
+        for text, slot in ((_t("Tout cocher"), lambda: self._check_all(True)),
+                           (_t("Tout décocher"), lambda: self._check_all(False)),
+                           (_t("Métadonnées"), self.show_metadata), (_t("Zoomer sur la scène"), self.zoom_scene)):
             b = QPushButton(text)
             b.clicked.connect(slot)
             h.addWidget(b)
@@ -200,43 +201,43 @@ class AcquisitionPage(Page):
         self.lay.addWidget(box)
 
     def _build_download(self):
-        f = Form("4. Téléchargement")
+        f = Form(_t("4. Téléchargement"))
         self.assets = QListWidget()
         self.assets.setMinimumHeight(110)
-        self.assets.setToolTip("Bandes ou fichiers à télécharger pour chaque source des scènes cochées")
-        f.row("Bandes et fichiers", self.assets)
-        self.mode = combo([("Zone d'étude seulement (COG)", "zone"),
-                           ("Fichiers complets", "complet")],
-                          "Zone d'étude seulement : seule la zone est lue à distance (sources COG). Les autres sources "
-                          "sont toujours téléchargées en entier.")
-        f.row("Étendue", self.mode)
-        self.clip_after = check("Découper aussi les fichiers complets", True,
-                                "Après téléchargement complet, crée une copie découpée à la zone (*_zone.tif)")
+        self.assets.setToolTip(_t("Bandes ou fichiers à télécharger pour chaque source des scènes cochées"))
+        f.row(_t("Bandes et fichiers"), self.assets)
+        self.mode = combo([(_t("Zone d'étude seulement (COG)"), "zone"),
+                           (_t("Fichiers complets"), "complet")],
+                          _t("Zone d'étude seulement : seule la zone est lue à distance (sources COG). Les autres sources "
+                          "sont toujours téléchargées en entier."))
+        f.row(_t("Étendue"), self.mode)
+        self.clip_after = check(_t("Découper aussi les fichiers complets"), True,
+                                _t("Après téléchargement complet, crée une copie découpée à la zone (*_zone.tif)"))
         f.full(self.clip_after)
-        self.cut_shape = check("Découper selon la forme exacte de la zone", False,
-                               "Sinon, découpe selon le rectangle englobant la zone d'étude")
+        self.cut_shape = check(_t("Découper selon la forme exacte de la zone"), False,
+                               _t("Sinon, découpe selon le rectangle englobant la zone d'étude"))
         f.full(self.cut_shape)
-        self.srs = combo([("SCR du projet", "project"), ("UTM automatique", "utm"), ("SCR d'origine", "native")],
-                         "UTM automatique : zone UTM du centre de la zone d'étude. Les analyses de TGS "
-                         "demandent un SCR projeté en mètres.")
+        self.srs = combo([(_t("SCR du projet"), "project"), (_t("UTM automatique"), "utm"), (_t("SCR d'origine"), "native")],
+                         _t("UTM automatique : zone UTM du centre de la zone d'étude. Les analyses de TGS "
+                         "demandent un SCR projeté en mètres."))
         f.row("Reprojection", self.srs)
-        self.mosaic = check("MNT : assembler les dalles", True, "Mosaïque des dalles du MNT en un seul fichier découpé")
+        self.mosaic = check(_t("MNT : assembler les dalles"), True, _t("Mosaïque des dalles du MNT en un seul fichier découpé"))
         f.full(self.mosaic)
-        self.use_dem = check("Utiliser comme MNT actif", True, "Le MNT obtenu devient le MNT de toutes les rubriques")
+        self.use_dem = check(_t("Utiliser comme MNT actif"), True, _t("Le MNT obtenu devient le MNT de toutes les rubriques"))
         f.full(self.use_dem)
-        self.add_layers = check("Ajouter au projet", True, "Rasters ajoutés au groupe « TGS - Acquisition »")
+        self.add_layers = check(_t("Ajouter au projet"), True, _t("Rasters ajoutés au groupe « TGS - Acquisition »"))
         f.full(self.add_layers)
         self.folder = QgsFileWidget()
         self.folder.setStorageMode(QgsFileWidget.StorageMode.GetDirectory)
-        self.folder.lineEdit().setPlaceholderText("Vide = espace de travail / Acquisition")
-        f.row("Dossier", self.folder, "Un sous-dossier par source puis par scène ; un journal par téléchargement")
+        self.folder.lineEdit().setPlaceholderText(_t("Vide = espace de travail / Acquisition"))
+        f.row(_t("Dossier"), self.folder, _t("Un sous-dossier par source puis par scène ; un journal par téléchargement"))
         self.lay.addWidget(f)
 
     def _build_accounts(self):
         from qgis.gui import QgsAuthConfigSelect
-        f = Form("Comptes (sources marquées « compte »)")
-        f.full(note("Les identifiants sont gardés chiffrés par le gestionnaire d'authentification de QGIS. "
-                    "Créez une configuration « Basic » (identifiant, mot de passe) pour chaque compte."))
+        f = Form(_t("Comptes (sources marquées « compte »)"))
+        f.full(note(_t("Les identifiants sont gardés chiffrés par le gestionnaire d'authentification de QGIS. "
+                    "Créez une configuration « Basic » (identifiant, mot de passe) pour chaque compte.")))
         self.auth = {}
         for key, (label, tip) in C.ACCOUNTS.items():
             w = QgsAuthConfigSelect()
@@ -262,7 +263,7 @@ class AcquisitionPage(Page):
 
     def set_aoi(self, geom, crs):
         if geom is None or geom.isEmpty():
-            self.dock.warn("Zone d'étude vide.")
+            self.dock.warn(_t("Zone d'étude vide."))
             return
         g = QgsGeometry(geom)
         if crs.isValid() and crs != WGS84:
@@ -275,15 +276,15 @@ class AcquisitionPage(Page):
         da.setSourceCrs(WGS84, QgsProject.instance().transformContext())
         da.setEllipsoid("WGS84")
         km2 = da.measureArea(g) / 1e6
-        self.aoi_info.setText("Zone d'étude : O {:.4f}°, S {:.4f}°, E {:.4f}°, N {:.4f}° - {:,.1f} km² - UTM {}".format(
+        self.aoi_info.setText(_t("Zone d'étude : O {:.4f}°, S {:.4f}°, E {:.4f}°, N {:.4f}° - {:,.1f} km² - UTM {}").format(
             bb.xMinimum(), bb.yMinimum(), bb.xMaximum(), bb.yMaximum(), km2,
             utm_epsg(bb.center().x(), bb.center().y()) % 100).replace(",", " "))
         for k, v in (("n", bb.yMaximum()), ("s", bb.yMinimum()), ("o", bb.xMinimum()), ("e", bb.xMaximum())):
             self.coord[k].setValue(v)
         self._show_aoi()
         if km2 > 50000:
-            self.dock.log("⚠ Zone très étendue ({:,.0f} km²) : téléchargements longs.".format(km2).replace(",", " "))
-        self.dock.log("Zone d'étude définie ({:.1f} km²).".format(km2))
+            self.dock.log(_t("⚠ Zone très étendue ({:,.0f} km²) : téléchargements longs.").format(km2).replace(",", " "))
+        self.dock.log(_t("Zone d'étude définie ({:.1f} km²).").format(km2))
 
     def _show_aoi(self):
         canvas = self._canvas()
@@ -307,7 +308,7 @@ class AcquisitionPage(Page):
                 self._canvas().setMapTool(self.dock._prev_tool)
         tool.finished.connect(got)
         self.dock._set_tool(tool)
-        self.dock.log("Tracez le rectangle de la zone d'étude sur la carte (appuyer, glisser, relâcher).")
+        self.dock.log(_t("Tracez le rectangle de la zone d'étude sur la carte (appuyer, glisser, relâcher)."))
 
     def from_canvas(self):
         c = self._canvas()
@@ -316,7 +317,7 @@ class AcquisitionPage(Page):
     def from_dem(self):
         lyr = self.dock.dem_layer()
         if lyr is None:
-            self.dock.warn("Aucun MNT actif.")
+            self.dock.warn(_t("Aucun MNT actif."))
             return
         self.set_aoi(QgsGeometry.fromRect(lyr.extent()), lyr.crs())
 
@@ -332,22 +333,22 @@ class AcquisitionPage(Page):
     def from_file(self):
         path = self.vfile.filePath()
         if not path or not os.path.exists(path):
-            self.dock.warn("Choisissez un fichier vectoriel de limite.")
+            self.dock.warn(_t("Choisissez un fichier vectoriel de limite."))
             return
         lyr = QgsVectorLayer(path, "zone", "ogr")
         if not lyr.isValid():
-            self.dock.warn("Fichier vectoriel illisible : {}".format(path))
+            self.dock.warn(_t("Fichier vectoriel illisible : {}").format(path))
             return
         self.set_aoi(self._layer_geom(lyr, False), lyr.crs())
 
     def from_layer(self):
         lyr = self.vlayer.currentLayer()
         if lyr is None:
-            self.dock.warn("Choisissez une couche vectorielle.")
+            self.dock.warn(_t("Choisissez une couche vectorielle."))
             return
         sel = self.only_sel.isChecked()
         if sel and lyr.selectedFeatureCount() == 0:
-            self.dock.warn("Aucune entité sélectionnée dans « {} ».".format(lyr.name()))
+            self.dock.warn(_t("Aucune entité sélectionnée dans « {} ».").format(lyr.name()))
             return
         self.set_aoi(self._layer_geom(lyr, sel), lyr.crs())
 
@@ -355,7 +356,7 @@ class AcquisitionPage(Page):
         n, s = self.coord["n"].value(), self.coord["s"].value()
         o, e = self.coord["o"].value(), self.coord["e"].value()
         if n <= s or e <= o:
-            self.dock.warn("Coordonnées incohérentes : il faut Nord > Sud et Est > Ouest.")
+            self.dock.warn(_t("Coordonnées incohérentes : il faut Nord > Sud et Est > Ouest."))
             return
         self.set_aoi(QgsGeometry.fromRect(QgsRectangle(o, s, e, n)), WGS84)
 
@@ -391,20 +392,20 @@ class AcquisitionPage(Page):
 
     def search(self):
         if self.aoi is None:
-            self.dock.warn("Définissez d'abord la zone d'étude (étape 1).")
+            self.dock.warn(_t("Définissez d'abord la zone d'étude (étape 1)."))
             return
         ids = self._chosen_sources()
         if not ids:
-            self.dock.warn("Cochez au moins une source de données.")
+            self.dock.warn(_t("Cochez au moins une source de données."))
             return
         if self.d0.date() > self.d1.date():
-            self.dock.warn("La date de début est après la date de fin.")
+            self.dock.warn(_t("La date de début est après la date de fin."))
             return
         need = {C.SOURCE_BY_ID[i].get("auth") for i in ids if C.SOURCE_BY_ID[i]["catalog"] == "usgs"}
         params = {"aoi": self._aoi_dict(), "sources": ids, "start": self.d0.date().toString("yyyy-MM-dd"),
                   "end": self.d1.date().toString("yyyy-MM-dd"), "cloud_max": self.cloud.value(),
                   "limit": self.limit.value(), "min_cover": self.cover.value(), "creds": self._creds(need)}
-        self.dock.run_raw("Recherche de scènes", job_search, params, self._show_results)
+        self.dock.run_raw(_t("Recherche de scènes"), job_search, params, self._show_results)
 
     def _show_results(self, res):
         self.scenes = res["scenes"]
@@ -429,9 +430,9 @@ class AcquisitionPage(Page):
         self.table.setSortingEnabled(True)
         self.table.blockSignals(False)
         n_src = len({s["source"] for s in self.scenes})
-        self.found.setText("{} scène(s) trouvée(s) dans {} source(s). Cochez les scènes à télécharger.".format(
+        self.found.setText(_t("{} scène(s) trouvée(s) dans {} source(s). Cochez les scènes à télécharger.").format(
             len(self.scenes), n_src))
-        self.dock.log("✔ Recherche terminée : {} scène(s).".format(len(self.scenes)))
+        self.dock.log(_t("✔ Recherche terminée : {} scène(s).").format(len(self.scenes)))
         self._draw_footprints()
         self._fill_assets()
 
@@ -486,7 +487,7 @@ class AcquisitionPage(Page):
         self.footprints = None
         if not self.scenes:
             return
-        lyr = QgsVectorLayer("Polygon?crs=EPSG:4326", "Emprises des scènes trouvées", "memory")
+        lyr = QgsVectorLayer("Polygon?crs=EPSG:4326", _t("Emprises des scènes trouvées"), "memory")
         pr = lyr.dataProvider()
         fields = [QgsField("n", _ftype("Int")), QgsField("date", _ftype("String")), QgsField("source", _ftype("String")),
                   QgsField("scene", _ftype("String")), QgsField("nuages", _ftype("Double")),
@@ -548,16 +549,16 @@ class AcquisitionPage(Page):
         r = self.table.currentRow()
         s = self._scene_of_row(r) if r >= 0 else None
         if s is None:
-            self.dock.warn("Sélectionnez une scène dans le tableau.")
+            self.dock.warn(_t("Sélectionnez une scène dans le tableau."))
             return
         dlg = QDialog(self)
-        dlg.setWindowTitle("Métadonnées - " + s["title"])
+        dlg.setWindowTitle(_t("Métadonnées - ") + s["title"])
         dlg.resize(720, 560)
         v = QVBoxLayout(dlg)
         t = QPlainTextEdit(C.metadata_text(s))
         t.setReadOnly(True)
         v.addWidget(t)
-        b = QPushButton("Fermer")
+        b = QPushButton(_t("Fermer"))
         b.clicked.connect(dlg.close)
         v.addWidget(b)
         dlg.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -567,7 +568,7 @@ class AcquisitionPage(Page):
     def download(self):
         scenes = self._checked_scenes()
         if not scenes:
-            self.dock.warn("Cochez au moins une scène dans le tableau (étape 3).")
+            self.dock.warn(_t("Cochez au moins une scène dans le tableau (étape 3)."))
             return
         assets = {}
         for i in range(self.assets.count()):
@@ -577,7 +578,7 @@ class AcquisitionPage(Page):
                 assets.setdefault(sid, []).append(k)
         for s in scenes:
             if s["source"] not in assets:
-                self.dock.warn("Aucune bande cochée pour {}.".format(C.SOURCE_BY_ID[s["source"]]["label"]))
+                self.dock.warn(_t("Aucune bande cochée pour {}.").format(C.SOURCE_BY_ID[s["source"]]["label"]))
                 return
         folder = self.folder.filePath() or os.path.join(self.dock.settings.get("workspace", ""), "Acquisition")
         srs_mode = self.srs.currentData()
@@ -589,28 +590,28 @@ class AcquisitionPage(Page):
             else:
                 project_wkt = crs.toWkt()
                 if crs.isGeographic():
-                    self.dock.log("⚠ Le SCR du projet est géographique : les analyses de TGS demandent un SCR "
-                                  "projeté (choisissez « UTM automatique »).")
+                    self.dock.log(_t("⚠ Le SCR du projet est géographique : les analyses de TGS demandent un SCR "
+                                  "projeté (choisissez « UTM automatique »)."))
         auth_needed = {C.SOURCE_BY_ID[s["source"]].get("auth") for s in scenes}
         creds = self._creds(auth_needed)
         missing = [C.ACCOUNTS[a][0] for a in auth_needed if a and a not in creds]
         if missing:
-            self.dock.warn("Compte à configurer dans « Comptes » : {}.".format(", ".join(missing)))
+            self.dock.warn(_t("Compte à configurer dans « Comptes » : {}.").format(", ".join(missing)))
             return
         mode = self.mode.currentData()
         big = sum((a.get("size") or 0) for s in scenes for k, a in s["assets"].items()
                   if k in assets.get(s["source"], []) and (mode == "complet" or
                                                            not C.SOURCE_BY_ID[s["source"]].get("cog")))
         if big > 2 * 1024 ** 3:
-            ans = QMessageBox.question(self, "Téléchargement volumineux",
-                                       "Environ {} à télécharger. Continuer ?".format(human_size(big)))
+            ans = QMessageBox.question(self, _t("Téléchargement volumineux"),
+                                       _t("Environ {} à télécharger. Continuer ?").format(human_size(big)))
             if ans != QMessageBox.StandardButton.Yes:
                 return
         params = {"aoi": self._aoi_dict(), "scenes": scenes, "assets": assets, "mode": mode,
                   "clip_after": self.clip_after.isChecked(), "srs_mode": srs_mode, "project_wkt": project_wkt,
                   "cut_shape": self.cut_shape.isChecked(), "mosaic_dem": self.mosaic.isChecked(),
                   "folder": folder, "creds": creds}
-        self.dock.run_raw("Téléchargement de {} scène(s)".format(len(scenes)), job_download, params,
+        self.dock.run_raw(_t("Téléchargement de {} scène(s)").format(len(scenes)), job_download, params,
                           self._downloaded)
 
     def _downloaded(self, res):
@@ -629,20 +630,20 @@ class AcquisitionPage(Page):
                         g.insertLayer(0, lyr)
                         self.dock.dem.setLayer(lyr)
                         added_dem = True
-                        self.dock.log("MNT actif : {}".format(path))
+                        self.dock.log(_t("MNT actif : {}").format(path))
                     continue
                 lyr = QgsRasterLayer(path, name, "gdal")
                 if lyr.isValid():
                     prj.addMapLayer(lyr, False)
                     g.addLayer(lyr)
         n = len(res["outputs"])
-        self.dock.log("✔ Téléchargement terminé : {} fichier(s) dans {}{}".format(
-            n, res["folder"], " ; {} erreur(s)".format(len(res["errors"])) if res["errors"] else ""))
+        self.dock.log(_t("✔ Téléchargement terminé : {} fichier(s) dans {}{}").format(
+            n, res["folder"], _t(" ; {} erreur(s)").format(len(res["errors"])) if res["errors"] else ""))
         if res["errors"]:
-            self.dock.iface.messageBar().pushWarning("TGS", "{} fichier(s) obtenu(s), {} erreur(s) : voir le "
-                                                            "journal.".format(n, len(res["errors"])))
+            self.dock.iface.messageBar().pushWarning("TGS", _t("{} fichier(s) obtenu(s), {} erreur(s) : voir le "
+                                                            "journal.").format(n, len(res["errors"])))
         else:
-            self.dock.iface.messageBar().pushSuccess("TGS", "{} fichier(s) téléchargé(s).".format(n))
+            self.dock.iface.messageBar().pushSuccess("TGS", _t("{} fichier(s) téléchargé(s).").format(n))
 
     def cleanup(self):
         if self.band is not None:

@@ -4,6 +4,8 @@ import os
 
 import numpy as np
 
+from ..i18n import _t
+
 try:
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_agg import FigureCanvasAgg
@@ -48,7 +50,7 @@ def histogram(values, base, title, xlabel, bins=50, color="#3b6ea5", formats=FOR
     ax.hist(v[(v >= lo) & (v <= hi)], bins=bins, color=color, edgecolor="white", linewidth=0.3)
     ax.set_title(title)
     ax.set_xlabel(xlabel)
-    ax.set_ylabel("Nombre de cellules")
+    ax.set_ylabel(_t("Nombre de cellules"))
     return _save(fig, base, formats)
 
 
@@ -66,7 +68,7 @@ def bars(labels, values, base, title, ylabel, colors=None, formats=FORMATS):
     return _save(fig, base, formats)
 
 
-def hypsometric_curve(h, above, hi, base, title="Courbe hypsométrique", formats=FORMATS):
+def hypsometric_curve(h, above, hi, base, title=_t("Courbe hypsométrique"), formats=FORMATS):
     if not HAS_MPL:
         return []
     fig, ax = _new((5.5, 5))
@@ -74,13 +76,13 @@ def hypsometric_curve(h, above, hi, base, title="Courbe hypsométrique", formats
     ax.fill_between(above, 0, h, color="#d9a95b", alpha=0.35)
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
-    ax.set_xlabel("Surface relative a/A")
-    ax.set_ylabel("Hauteur relative h/H")
+    ax.set_xlabel(_t("Surface relative a/A"))
+    ax.set_ylabel(_t("Hauteur relative h/H"))
     ax.set_title("{} (HI = {:.3f})".format(title, hi).replace(".", ","))
     return _save(fig, base, formats)
 
 
-def rose(values_deg, base, title="Répartition des expositions", formats=FORMATS):
+def rose(values_deg, base, title=_t("Répartition des expositions"), formats=FORMATS):
     if not HAS_MPL:
         return []
     v = np.asarray(values_deg).ravel()
@@ -99,7 +101,7 @@ def rose(values_deg, base, title="Répartition des expositions", formats=FORMATS
     return _save(fig, base, formats)
 
 
-def horton_plot(orders_counts, base, title="Loi des nombres de Horton", formats=FORMATS):
+def horton_plot(orders_counts, base, title=_t("Loi des nombres de Horton"), formats=FORMATS):
     if not HAS_MPL or not orders_counts:
         return []
     o = sorted(orders_counts)
@@ -107,13 +109,13 @@ def horton_plot(orders_counts, base, title="Loi des nombres de Horton", formats=
     fig, ax = _new((6, 4.5))
     ax.semilogy(o, n, "o-", color="#08519c")
     ax.set_xticks(o)
-    ax.set_xlabel("Ordre de Strahler")
-    ax.set_ylabel("Nombre de cours d'eau (log)")
+    ax.set_xlabel(_t("Ordre de Strahler"))
+    ax.set_ylabel(_t("Nombre de cours d'eau (log)"))
     ax.set_title(title)
     return _save(fig, base, formats)
 
 
-def profiles(profiles_list, base, title="Profils topographiques", show_forms=True, formats=("png", "svg", "pdf")):
+def profiles(profiles_list, base, title=_t("Profils topographiques"), show_forms=True, formats=("png", "svg", "pdf")):
     """profiles_list : liste de dict(name, distance, z, form, breaks)."""
     if not HAS_MPL:
         return []
@@ -130,12 +132,12 @@ def profiles(profiles_list, base, title="Profils topographiques", show_forms=Tru
     palette = ["#08519c", "#d94801", "#238b45", "#6a51a3", "#cb181d", "#525252"]
     for i, p in enumerate(profiles_list):
         c = palette[i % len(palette)]
-        ax.plot(p["distance"], p["z"], color=c, linewidth=1.5, label=p.get("name", "Profil {}".format(i + 1)))
+        ax.plot(p["distance"], p["z"], color=c, linewidth=1.5, label=p.get("name", _t("Profil {}").format(i + 1)))
         b = p.get("breaks")
         if b is not None and len(b):
             ax.plot(p["distance"][b], p["z"][b], "v", color="#cb181d", markersize=5,
-                    label="Ruptures de pente" if i == 0 else None)
-    ax.set_ylabel("Altitude (m)")
+                    label=_t("Ruptures de pente") if i == 0 else None)
+    ax.set_ylabel(_t("Altitude (m)"))
     ax.set_title(title)
     ax.legend(fontsize=8)
     if ax2 is not None:
@@ -143,14 +145,14 @@ def profiles(profiles_list, base, title="Profils topographiques", show_forms=Tru
         f = np.asarray(p.get("form", []))
         d = np.asarray(p["distance"])
         if f.size:
-            ax2.fill_between(d, 0, 1, where=f == 1, color="#b2182b", alpha=0.7, step="mid", label="Convexe")
+            ax2.fill_between(d, 0, 1, where=f == 1, color="#b2182b", alpha=0.7, step="mid", label=_t("Convexe"))
             ax2.fill_between(d, 0, 1, where=f == -1, color="#2166ac", alpha=0.7, step="mid", label="Concave")
-            ax2.fill_between(d, 0, 1, where=f == 0, color="#bbbbbb", alpha=0.7, step="mid", label="Rectiligne")
+            ax2.fill_between(d, 0, 1, where=f == 0, color="#bbbbbb", alpha=0.7, step="mid", label=_t("Rectiligne"))
         ax2.set_yticks([])
         ax2.legend(fontsize=7, ncol=3, loc="upper right")
-        ax2.set_xlabel("Distance cumulée (m)")
+        ax2.set_xlabel(_t("Distance cumulée (m)"))
     else:
-        ax.set_xlabel("Distance cumulée (m)")
+        ax.set_xlabel(_t("Distance cumulée (m)"))
     os.makedirs(os.path.dirname(base) or ".", exist_ok=True)
     out = []
     for f in formats:

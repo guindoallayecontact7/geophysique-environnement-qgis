@@ -14,6 +14,7 @@ from html import escape as _escape
 
 import numpy as np
 
+from ..i18n import _t
 from .results import Table, MODULE_DIRS, slugify
 
 APP_NAME = "TGS - TerraGeo Science"
@@ -51,17 +52,17 @@ def describe(values, cell_area=None):
 
 
 DESCRIBE_LABELS = [
-    ("n", "Nombre de cellules", ""), ("min", "Minimum", None), ("max", "Maximum", None),
-    ("moyenne", "Moyenne", None), ("mediane", "Médiane", None), ("ecart_type", "Écart-type", None),
-    ("variance", "Variance", "²"), ("p05", "5e centile", None), ("p95", "95e centile", None),
-    ("superficie_km2", "Superficie analysée", "km²"),
+    ("n", _t("Nombre de cellules"), ""), ("min", "Minimum", None), ("max", "Maximum", None),
+    ("moyenne", _t("Moyenne"), None), ("mediane", _t("Médiane"), None), ("ecart_type", _t("Écart-type"), None),
+    ("variance", "Variance", "²"), ("p05", _t("5e centile"), None), ("p95", _t("95e centile"), None),
+    ("superficie_km2", _t("Superficie analysée"), "km²"),
 ]
 
 
 def describe_table(title, named_arrays, cell_area=None):
     """Tableau comparatif : une ligne par indicateur (nom, tableau, unité)."""
-    headers = ["Indicateur", "Unité", "Cellules", "Min", "Max", "Moyenne", "Médiane",
-               "Écart-type", "Variance", "P5", "P95"]
+    headers = [_t("Indicateur"), _t("Unité"), _t("Cellules"), "Min", "Max", _t("Moyenne"), _t("Médiane"),
+               _t("Écart-type"), "Variance", "P5", "P95"]
     rows = []
     for name, arr, unit in named_arrays:
         d = describe(arr, cell_area)
@@ -86,7 +87,7 @@ def class_table(title, classes, labels, cell_area, codes=None, extra_cols=None):
         if extra_cols:
             row.extend(extra_cols.get(code, []))
         rows.append(row)
-    headers = ["Code", "Classe", "Cellules", "Superficie (km²)", "Part (%)"]
+    headers = ["Code", _t("Classe"), _t("Cellules"), _t("Superficie (km²)"), _t("Part (%)")]
     return Table(title, headers, rows)
 
 
@@ -140,28 +141,28 @@ def result_text(result):
     bar = "=" * 78
     L += [bar, "{} - {}".format(APP_NAME, result.title), bar]
     L.append("Module            : {}".format(result.module_title))
-    L.append("Date de traitement: {}".format(result.created.strftime("%d/%m/%Y %H:%M")))
-    L.append("Auteur du logiciel: {}".format(AUTHOR))
+    L.append(_t("Date de traitement: {}").format(result.created.strftime("%d/%m/%Y %H:%M")))
+    L.append(_t("Auteur du logiciel: {}").format(AUTHOR))
     L.append("")
-    L.append("DONNÉES D'ENTRÉE")
+    L.append(_t("DONNÉES D'ENTRÉE"))
     L.append("-" * 78)
     if result.dem_source:
-        L.append("MNT               : {}".format(result.dem_source))
+        L.append(_t("MNT               : {}").format(result.dem_source))
     if result.crs:
-        L.append("Système de coord. : {}".format(result.crs))
+        L.append(_t("Système de coord. : {}").format(result.crs))
     if result.resolution:
-        L.append("Résolution        : {}".format(result.resolution))
+        L.append(_t("Résolution        : {}").format(result.resolution))
     for lab, val in result.inputs:
         L.append("{:<18}: {}".format(lab, val))
     L.append("")
-    L.append("PARAMÈTRES")
+    L.append(_t("PARAMÈTRES"))
     L.append("-" * 78)
     for lab, val, unit in result.params:
         L.append("- {} : {}{}".format(lab, fmt(val) if not isinstance(val, str) else val,
                                      " " + unit if unit else ""))
     if result.summary:
         L.append("")
-        L.append("RÉSUMÉ DES RÉSULTATS")
+        L.append(_t("RÉSUMÉ DES RÉSULTATS"))
         L.append("-" * 78)
         for lab, val, unit in result.summary:
             L.append("- {} : {}{}".format(lab, fmt(val) if not isinstance(val, str) else val,
@@ -172,21 +173,21 @@ def result_text(result):
         L.append("-" * 78)
         L.extend(_txt_table(t))
         if t.note:
-            L.append("Note : " + t.note)
+            L.append(_t("Note : ") + t.note)
     if result.layers:
         L.append("")
-        L.append("FICHIERS PRODUITS")
+        L.append(_t("FICHIERS PRODUITS"))
         L.append("-" * 78)
         for s in result.layers:
-            L.append("- {} : {}{}".format(s.name, s.path, " (couche {})".format(s.layer) if s.layer else ""))
+            L.append("- {} : {}{}".format(s.name, s.path, _t(" (couche {})").format(s.layer) if s.layer else ""))
     if result.method:
         L.append("")
-        L.append("MÉTHODE DE CALCUL")
+        L.append(_t("MÉTHODE DE CALCUL"))
         L.append("-" * 78)
         L.extend(result.method.strip().splitlines())
     if result.limits:
         L.append("")
-        L.append("LIMITES MÉTHODOLOGIQUES")
+        L.append(_t("LIMITES MÉTHODOLOGIQUES"))
         L.append("-" * 78)
         L.extend(result.limits.strip().splitlines())
     if result.warnings:
@@ -220,7 +221,7 @@ def write_csv(table, path):
 
 def _sheet_name(title, used):
     bad = '[]:*?/\\'
-    name = "".join("_" if ch in bad else ch for ch in title)[:31] or "Feuille"
+    name = "".join("_" if ch in bad else ch for ch in title)[:31] or _t("Feuille")
     base, i = name, 2
     while name in used:
         suffix = " ({})".format(i)
@@ -236,18 +237,18 @@ def write_xlsx(result_or_tables, path, info_rows=None):
         res = result_or_tables
         tables = res.tables
         info_rows = info_rows or (
-            [("Analyse", res.title), ("Module", res.module_title),
-             ("Date", res.created.strftime("%d/%m/%Y %H:%M")), ("MNT", res.dem_source),
-             ("SCR", res.crs), ("Résolution", res.resolution)]
+            [(_t("Analyse"), res.title), ("Module", res.module_title),
+             ("Date", res.created.strftime("%d/%m/%Y %H:%M")), (_t("MNT"), res.dem_source),
+             ("SCR", res.crs), (_t("Résolution"), res.resolution)]
             + [(lab, v) for lab, v in res.inputs]
-            + [("Paramètre : " + lab, "{}{}".format(v, " " + u if u else "")) for lab, v, u in res.params]
-            + [("Résultat : " + lab, "{}{}".format(fmt(v) if not isinstance(v, str) else v, " " + u if u else ""))
+            + [(_t("Paramètre : ") + lab, "{}{}".format(v, " " + u if u else "")) for lab, v, u in res.params]
+            + [(_t("Résultat : ") + lab, "{}{}".format(fmt(v) if not isinstance(v, str) else v, " " + u if u else ""))
                for lab, v, u in res.summary])
     else:
         tables = result_or_tables
         info_rows = info_rows or []
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    sheets = [("Informations", ["Élément", "Valeur"], [list(r) for r in info_rows])]
+    sheets = [(_t("Informations"), [_t("Élément"), _t("Valeur")], [list(r) for r in info_rows])]
     for t in tables:
         sheets.append((t.title, [h + (" ({})".format(u) if u else "") for h, u in zip(t.headers, t.units)], t.rows))
     try:

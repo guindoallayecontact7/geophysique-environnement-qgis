@@ -5,6 +5,7 @@ import traceback
 from qgis.PyQt.QtCore import pyqtSignal
 from qgis.core import QgsTask
 
+from ..i18n import _t
 from ..analyses.common import TaskFeedback
 from ..core.grid import Canceled
 
@@ -35,8 +36,8 @@ class JobTask(QgsTask):
             self.error = str(exc)
             return False
         except MemoryError:
-            self.error = ("Mémoire insuffisante pour ce MNT. Découpez la zone d'étude ou rééchantillonnez "
-                          "le MNT (rubrique « Gestion des MNT »).")
+            self.error = (_t("Mémoire insuffisante pour ce MNT. Découpez la zone d'étude ou rééchantillonnez "
+                          "le MNT (rubrique « Gestion des MNT »)."))
             return False
         except Exception as exc:  # noqa: BLE001 - toute erreur est rapportée à l'utilisateur
             self.error = "{}\n\n{}".format(exc, traceback.format_exc())
@@ -47,5 +48,5 @@ class JobTask(QgsTask):
             self.on_done(self.result_obj)
         else:
             if self.isCanceled() and not self.error:
-                self.error = "Traitement annulé."
-            self.on_error(self.error or "Erreur inconnue.", self.canceled_by_user or self.isCanceled())
+                self.error = _t("Traitement annulé.")
+            self.on_error(self.error or _t("Erreur inconnue."), self.canceled_by_user or self.isCanceled())

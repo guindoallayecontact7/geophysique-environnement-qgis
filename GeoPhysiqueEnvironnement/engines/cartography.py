@@ -17,6 +17,8 @@ from qgis.core import (
     QgsProject, QgsRectangle, QgsUnitTypes, QgsLayoutItemPage,
 )
 
+from ..i18n import _t
+
 PAGE_W, PAGE_H = 297.0, 210.0
 MARGIN = 8.0
 MAP_X, MAP_Y, MAP_W, MAP_H = MARGIN, 22.0, 200.0, 150.0
@@ -25,38 +27,38 @@ SIDE_W = PAGE_W - SIDE_X - MARGIN
 
 # Cartes thématiques proposées : clé → (titre, unités par défaut)
 MAP_CATALOGUE = [
-    ("localisation", "Carte de localisation du bassin versant"),
-    ("hypsometrie", "Carte hypsométrique"),
-    ("pentes", "Carte des pentes"),
-    ("expositions", "Carte des expositions"),
-    ("ombrage", "Carte d'ombrage"),
-    ("reseau", "Carte du réseau hydrographique"),
-    ("directions", "Carte des directions d'écoulement"),
-    ("accumulation", "Carte d'accumulation des écoulements"),
-    ("sous_bassins", "Carte des sous-bassins versants"),
-    ("strahler", "Carte des ordres hydrographiques de Strahler"),
-    ("shreve", "Carte des ordres hydrographiques de Shreve"),
-    ("courbes", "Carte des courbes de niveau"),
-    ("courbures", "Carte des courbures"),
-    ("formes", "Carte des zones concaves et convexes"),
-    ("twi", "Carte du TWI"),
-    ("spi", "Carte du SPI"),
-    ("concentration", "Carte du potentiel de concentration du ruissellement"),
-    ("unites", "Carte des unités géomorphologiques"),
-    ("classes_pente", "Carte des classes de pente"),
-    ("parametres", "Carte de répartition des paramètres morphométriques"),
+    ("localisation", _t("Carte de localisation du bassin versant")),
+    ("hypsometrie", _t("Carte hypsométrique")),
+    ("pentes", _t("Carte des pentes")),
+    ("expositions", _t("Carte des expositions")),
+    ("ombrage", _t("Carte d'ombrage")),
+    ("reseau", _t("Carte du réseau hydrographique")),
+    ("directions", _t("Carte des directions d'écoulement")),
+    ("accumulation", _t("Carte d'accumulation des écoulements")),
+    ("sous_bassins", _t("Carte des sous-bassins versants")),
+    ("strahler", _t("Carte des ordres hydrographiques de Strahler")),
+    ("shreve", _t("Carte des ordres hydrographiques de Shreve")),
+    ("courbes", _t("Carte des courbes de niveau")),
+    ("courbures", _t("Carte des courbures")),
+    ("formes", _t("Carte des zones concaves et convexes")),
+    ("twi", _t("Carte du TWI")),
+    ("spi", _t("Carte du SPI")),
+    ("concentration", _t("Carte du potentiel de concentration du ruissellement")),
+    ("unites", _t("Carte des unités géomorphologiques")),
+    ("classes_pente", _t("Carte des classes de pente")),
+    ("parametres", _t("Carte de répartition des paramètres morphométriques")),
     # cartes complémentaires produites par les modules
-    ("relief", "Carte du relief relatif"),
-    ("tpi", "Carte du TPI"),
-    ("tri", "Carte du TRI"),
-    ("vrm", "Carte du VRM"),
-    ("ls", "Carte du facteur LS"),
-    ("convergence", "Carte des zones de convergence"),
-    ("bassin", "Carte du bassin principal"),
-    ("exutoires", "Carte des exutoires"),
-    ("cretes", "Carte des crêtes et talwegs"),
-    ("courbure_profil", "Carte des courbures de profil"),
-    ("courbure_plan", "Carte des courbures planaires"),
+    ("relief", _t("Carte du relief relatif")),
+    ("tpi", _t("Carte du TPI")),
+    ("tri", _t("Carte du TRI")),
+    ("vrm", _t("Carte du VRM")),
+    ("ls", _t("Carte du facteur LS")),
+    ("convergence", _t("Carte des zones de convergence")),
+    ("bassin", _t("Carte du bassin principal")),
+    ("exutoires", _t("Carte des exutoires")),
+    ("cretes", _t("Carte des crêtes et talwegs")),
+    ("courbure_profil", _t("Carte des courbures de profil")),
+    ("courbure_plan", _t("Carte des courbures planaires")),
 ]
 MAP_TITLES = dict(MAP_CATALOGUE)
 
@@ -166,7 +168,7 @@ def _add_page(layout, spec, page, project):
         _label(layout, spec.subtitle, MARGIN, 14.5, PAGE_W - 2 * MARGIN, 6, size=9, page=page, color="#555555")
     # légende
     leg = QgsLayoutItemLegend(layout)
-    leg.setTitle("Légende")
+    leg.setTitle(_t("Légende"))
     leg.setLinkedMap(m)
     leg.setAutoUpdateModel(False)
     root = leg.model().rootGroup()
@@ -226,13 +228,13 @@ def _add_page(layout, spec, page, project):
     crs = layers[0].crs() if layers else None
     lines = []
     if crs is not None and crs.isValid():
-        lines.append("Système de coordonnées : {} ({})".format(crs.description(), crs.authid()))
-    for key, label in (("resolution", "Résolution du MNT"), ("unites", "Unités"),
-                       ("methode", "Méthode"), ("source", "Sources des données")):
+        lines.append(_t("Système de coordonnées : {} ({})").format(crs.description(), crs.authid()))
+    for key, label in (("resolution", _t("Résolution du MNT")), ("unites", _t("Unités")),
+                       ("methode", _t("Méthode")), ("source", _t("Sources des données"))):
         if info.get(key):
             lines.append("{} : {}".format(label, info[key]))
-    lines.append("Date de traitement : {}".format(info.get("date") or datetime.date.today().strftime("%d/%m/%Y")))
-    lines.append("Réalisation : {}".format(info.get("auteur") or "TGS - TerraGeo Science (Allaye GUINDO)"))
+    lines.append(_t("Date de traitement : {}").format(info.get("date") or datetime.date.today().strftime("%d/%m/%Y")))
+    lines.append(_t("Réalisation : {}").format(info.get("auteur") or "TGS - TerraGeo Science (Allaye GUINDO)"))
     if info.get("note"):
         lines.append(info["note"])
     _label(layout, "\n".join(lines), MAP_X, MAP_Y + MAP_H + 2, MAP_W, PAGE_H - (MAP_Y + MAP_H + 2) - 4,
@@ -280,7 +282,7 @@ def export_layout(layout, path, fmt="pdf", dpi=200):
         finally:
             gdal.PopErrorHandler()
     if res != QgsLayoutExporter.ExportResult.Success:
-        raise IOError("Échec de l'exportation de la carte ({}) : code {}".format(fmt, res))
+        raise IOError(_t("Échec de l'exportation de la carte ({}) : code {}").format(fmt, res))
     return path
 
 

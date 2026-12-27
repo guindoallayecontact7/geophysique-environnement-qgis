@@ -22,6 +22,7 @@ import math
 import numpy as np
 from scipy import ndimage
 
+from ..i18n import _t
 from .grid import OFFSETS, D8_CODES, Feedback, edge_mask
 
 _OFF = np.array(OFFSETS, dtype=np.int64)
@@ -210,14 +211,14 @@ def fill_depressions(z, valid, dx, dy, max_depth=None, feedback=None):
     n = nr * nc
     vflat = valid.ravel()
     edge = edge_mask(valid)
-    fb.info("Directions D8 sur le MNT brut…")
+    fb.info(_t("Directions D8 sur le MNT brut…"))
     rec, has_lower = d8_steepest(z, valid, dx, dy)
     term = vflat & ~has_lower
     pits = term & ~edge.ravel()
     outlets = term & edge.ravel()
     pit_idx = np.flatnonzero(pits)
     npits = pit_idx.size
-    fb.info("{} cellules de dépression ou de zone plane détectées.".format(npits))
+    fb.info(_t("{} cellules de dépression ou de zone plane détectées.").format(npits))
     if npits == 0:
         return z.copy(), np.zeros(z.shape, bool), 0
     fb.progress(5)
@@ -229,7 +230,7 @@ def fill_depressions(z, valid, dx, dy, max_depth=None, feedback=None):
     del waves
     fb.check()
     fb.progress(35)
-    fb.info("Graphe des cols entre bassins de dépression…")
+    fb.info(_t("Graphe des cols entre bassins de dépression…"))
     a, b, h = _depression_graph(z, valid, edge, lab, npits)
     fb.progress(45)
     level = _flood_graph(npits, a, b, h, [0])
@@ -238,7 +239,7 @@ def fill_depressions(z, valid, dx, dy, max_depth=None, feedback=None):
     filled = np.where(vflat, np.maximum(zf, level[labv]), np.nan)
     sinks = np.zeros(n, bool)
     if max_depth is not None and max_depth >= 0:
-        fb.info("Recherche des dépressions plus profondes que {} m…".format(max_depth))
+        fb.info(_t("Recherche des dépressions plus profondes que {} m…").format(max_depth))
         raised = (filled > zf) & vflat
         regions, nreg = ndimage.label(raised.reshape(z.shape), structure=np.ones((3, 3)))
         if nreg:
@@ -258,7 +259,7 @@ def fill_depressions(z, valid, dx, dy, max_depth=None, feedback=None):
             seed_cells = low_cells[keep]
             seeds = sorted(set(int(x) for x in labv[seed_cells] if x > 0))
             if seeds:
-                fb.info("{} dépression(s) conservée(s) comme puits naturels.".format(len(seeds)))
+                fb.info(_t("{} dépression(s) conservée(s) comme puits naturels.").format(len(seeds)))
                 level = _flood_graph(npits, a, b, h, [0] + seeds)
                 filled = np.where(vflat, np.maximum(zf, level[labv]), np.nan)
                 sinks[seed_cells] = True
@@ -338,7 +339,7 @@ def route_d8(zr, valid, dx, dy, sinks=None, feedback=None):
     rec[sinkf] = -1
     flat = vflat & ~has_lower & ~edge & ~sinkf
     nflat = int(flat.sum())
-    fb.info("{} cellules planes à drainer.".format(nflat))
+    fb.info(_t("{} cellules planes à drainer.").format(nflat))
     if nflat:
         zf = zr.ravel()
         unres = flat.copy()
@@ -365,11 +366,11 @@ def route_d8(zr, valid, dx, dy, sinks=None, feedback=None):
                 fb.check()
         left = np.flatnonzero(unres)
         if left.size:
-            fb.info("{} cellules planes sans exutoire : traitées comme puits.".format(left.size))
+            fb.info(_t("{} cellules planes sans exutoire : traitées comme puits.").format(left.size))
             rec[left] = -1
             sinkf[left] = True
     sinkf |= vflat & (rec < 0) & ~edge
-    fb.info("Tri topologique des écoulements…")
+    fb.info(_t("Tri topologique des écoulements…"))
     waves = topo_waves(rec, vflat, fb)
     return FlowModel(zr.shape, dx, dy, zr.ravel().copy(), rec, waves, has_lower, sinkf)
 
@@ -770,7 +771,7 @@ def subbasin_seeds(model, net, basin_mask, outlet, method, acc_cells=None, param
         seeds = np.asarray(user_cells if user_cells is not None else [], np.int64)
         seeds = seeds[bm[seeds]] if seeds.size else seeds
     else:
-        raise ValueError("Méthode inconnue : {}".format(method))
+        raise ValueError(_t("Méthode inconnue : {}").format(method))
     seeds = np.unique(np.append(seeds, outlet)).astype(np.int64)
     return seeds
 

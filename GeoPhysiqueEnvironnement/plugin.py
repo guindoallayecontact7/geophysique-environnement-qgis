@@ -7,6 +7,8 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction, QMessageBox
 
+from .i18n import _t
+
 PLUGIN_DIR = os.path.dirname(__file__)
 MENU = "&TGS - TerraGeo Science"
 
@@ -30,9 +32,9 @@ class GeoPhysiquePlugin:
     def initGui(self):
         icon = QIcon(os.path.join(PLUGIN_DIR, "icons", "plugin.png"))
         self.action = QAction(icon, "TGS - TerraGeo Science", self.iface.mainWindow())
-        self.action.setToolTip("Analyses topographiques, morphométriques, géomorphologiques et hydrologiques")
+        self.action.setToolTip(_t("Analyses topographiques, morphométriques, géomorphologiques et hydrologiques"))
         self.action.triggered.connect(self.show_panel)
-        self.about_action = QAction("À propos de TGS - TerraGeo Science", self.iface.mainWindow())
+        self.about_action = QAction(_t("À propos de TGS - TerraGeo Science"), self.iface.mainWindow())
         self.about_action.triggered.connect(self.show_about)
         self.iface.addPluginToMenu(MENU, self.action)
         self.iface.addPluginToMenu(MENU, self.about_action)
@@ -70,12 +72,12 @@ class GeoPhysiquePlugin:
     def show_about(self):
         QMessageBox.about(
             self.iface.mainWindow(),
-            "À propos - TGS - TerraGeo Science",
-            "TGS - TerraGeo Science\n(Terrain • Hydrology • Geomorphology)\n"
+            _t("À propos - TGS - TerraGeo Science"),
+            _t("TGS - TerraGeo Science\n(Terrain • Hydrology • Geomorphology)\n"
             "Version {}\n"
-            "Auteur : Allaye GUINDO\n\n".format(plugin_version()) +
-            "Extension QGIS dédiée à la géographie physique et à l'environnement : analyses "
+            "Auteur : Allaye GUINDO\n\n").format(plugin_version()) +
+            _t("Extension QGIS dédiée à la géographie physique et à l'environnement : analyses "
             "topographiques, morphométriques, géomorphologiques et hydrologiques, délimitation "
             "des bassins et sous-bassins versants, profils, cartographie et statistiques.\n\n"
-            "Licence GPL-2.0 ou ultérieure."
+            "Licence GPL-2.0 ou ultérieure.")
         )

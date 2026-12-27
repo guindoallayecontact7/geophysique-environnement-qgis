@@ -1,0 +1,121 @@
+# -*- coding: utf-8 -*-
+"""Tests hors ligne de la version 3 : catalogue anglais et bassin en un clic."""
+import ast
+import glob
+import json
+import os
+import re
+import string
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PKG = os.path.dirname(HERE)
+sys.path.insert(0, os.path.dirname(PKG))
+
+from GeoPhysiqueEnvironnement.analyses import watershed as W  # noqa: E402
+from GeoPhysiqueEnvironnement.analyses.common import Context  # noqa: E402
+from GeoPhysiqueEnvironnement.core import grid as G  # noqa: E402
+
+FILL = {"fill": "fill", "max_depth": None}
+
+
+def fields(text):
+    return sorted((f[1], f[2] or "") for f in string.Formatter().parse(text) if f[1] is not None)
+
+
+class CatalogTests(unittest.TestCase):
+    def setUp(self):
+        with open(os.path.join(PKG, "i18n_en.json"), encoding="utf-8") as f:
+            self.cat = json.load(f)
+
+    def test_placeholders(self):
+        for fr, en in self.cat.items():
+            self.assertEqual(fields(fr), fields(en), fr)
+
+    def test_every_wrapped_text_is_translated(self):
+        missing = []
+        for path in glob.glob(os.path.join(PKG, "**", "*.py"), recursive=True):
+            if os.sep + "tests" + os.sep in path:
+                continue
+            with open(path, encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+            for n in ast.walk(tree):
+                if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "_t" and n.args \
+                        and isinstance(n.args[0], ast.Constant) and n.args[0].value not in self.cat:
+                    missing.append(n.args[0].value)
+        self.assertEqual(missing, [])
+
+    def test_english_has_no_french_accents(self):
+        names = ("Köthe", "à")
+        for fr, en in self.cat.items():
+            text = en
+            for n in names[:1]:
+                text = text.replace(n, "")
+            self.assertIsNone(re.search(r"[éèêàçùôîÉÈÀ«»]", text), en)
+
+
+def valley(bounds, res, folder):
+    """Vallée synthétique : pente vers le sud, versants vers l'axe x = 500200 (décalé pour un fond unique), crêtes à ± 40 km."""
+    x0, y0, x1, y1 = bounds
+    nc, nr = int(round((x1 - x0) / res)), int(round((y1 - y0) / res))
+    x = x0 + (np.arange(nc) + 0.5) * res
+    y = y1 - (np.arange(nr) + 0.5) * res
+    dx = np.abs(x - 500200.0)
+    ridge_n = 1460000.0
+    side = np.where(dx <= 40000.0, dx, 80000.0 - dx) * 0.01
+    along = np.where(y <= ridge_n, y - 1300000.0, 2 * ridge_n - 1300000.0 - y) * 0.002
+    z = side[None, :] + along[:, None] + 200.0
+    srs = W.osr.SpatialReference()
+    srs.ImportFromEPSG(32629)
+    g = G.DemGrid(z, (x0, res, 0, y1, 0, -res), srs.ExportToWkt())
+    return G.write_raster(os.path.join(folder, "v_{:.0f}_{:.0f}_{:.0f}.tif".format(res, x0, y1)), z, g)
+
+
+class OneClickTests(unittest.TestCase):
+    def test_grow_only_touched_sides(self):
+        half, grown = W.grow({"w": 10.0, "s": 10.0, "e": 10.0, "n": 10.0}, ["n"], 2.0, 15.0)
+        self.assertEqual(half, {"w": 10.0, "s": 10.0, "e": 10.0, "n": 15.0})
+        self.assertTrue(grown)
+        self.assertFalse(W.grow(half, ["n"], 2.0, 15.0)[1])
+
+    def test_touched_sides(self):
+        m = np.zeros((4, 5), bool)
+        m[0, 2] = m[2, 4] = True
+        self.assertEqual(W.touched_sides(m), ["e", "n"])
+
+    def test_utm_limits(self):
+        self.assertEqual(W.to_utm(-8.2, 13.3)[0], 32629)
+        with self.assertRaises(ValueError):
+            W.to_utm(0, 88)
+
+    def test_window_grows_until_basin_is_whole(self):
+        """Le bassin (80 km × 60 km au nord du point) dépasse la première fenêtre de 60 km."""
+        calls = []
+        old = W.COARSE_M, W.FINE_M
+        W.COARSE_M, W.FINE_M = 500.0, 250.0
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                def fetch(src, bounds, epsg, res, folder, fb):
+                    calls.append((src, tuple(bounds)))
+                    return valley(bounds, res, d)
+                ctx = Context(d)
+                path, complete = W.locate(ctx, 500000.0, 1400000.0, 32629, 800.0, d, FILL, G.Feedback(), fetch)
+                grid, mask, _ = W.trace(ctx, path, 1, 500000.0, 1400000.0, 800.0, FILL, G.Feedback())
+                area = mask.sum() * grid.cell_area / 1e6
+        finally:
+            W.COARSE_M, W.FINE_M = old
+        self.assertTrue(complete)
+        self.assertEqual(W.touched_sides(mask), [])
+        self.assertGreater(len([c for c in calls if c[0] == "cop90"]), 1)
+        self.assertEqual(calls[-1][0], "cop30")
+        # versants inclinés : le bassin est un peu moins large que le rectangle théorique de 4 800 km²
+        self.assertGreater(area, 3500)
+        self.assertLess(area, 5000)
+
+
+if __name__ == "__main__":
+    unittest.main()

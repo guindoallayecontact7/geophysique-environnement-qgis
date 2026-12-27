@@ -9,6 +9,7 @@ from qgis.PyQt.QtWidgets import (
     QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QSizePolicy,
 )
 
+from ..i18n import _t
 from ..engines.statistics import fmt
 
 
@@ -103,7 +104,7 @@ class ChecksGroup(QGroupBox):
             self.boxes[key] = cb
             grid.addWidget(cb, i // columns, i % columns)
         btns = QHBoxLayout()
-        b1, b2 = QPushButton("Tout"), QPushButton("Aucun")
+        b1, b2 = QPushButton(_t("Tout")), QPushButton(_t("Aucun"))
         for b in (b1, b2):
             b.setMaximumWidth(70)
             btns.addWidget(b)
@@ -120,24 +121,24 @@ class ResultsBox(QGroupBox):
     """Rubrique « Résultats - Statistiques - Exportation » commune à tous les modules."""
 
     BUTTONS = [
-        ("stats", "Afficher les statistiques"), ("txt", "Exporter les statistiques TXT"),
-        ("csv", "Exporter en CSV"), ("xlsx", "Exporter en Excel"),
-        ("map", "Générer la carte"), ("geotiff", "Exporter la carte en GeoTIFF"),
-        ("gpkg", "Exporter en GeoPackage"), ("png", "Exporter en PNG"),
-        ("pdf", "Générer une fiche PDF"), ("all", "Exporter tous les résultats"),
+        ("stats", _t("Afficher les statistiques")), ("txt", _t("Exporter les statistiques TXT")),
+        ("csv", _t("Exporter en CSV")), ("xlsx", _t("Exporter en Excel")),
+        ("map", _t("Générer la carte")), ("geotiff", _t("Exporter la carte en GeoTIFF")),
+        ("gpkg", _t("Exporter en GeoPackage")), ("png", _t("Exporter en PNG")),
+        ("pdf", _t("Générer une fiche PDF")), ("all", _t("Exporter tous les résultats")),
     ]
 
     def __init__(self, dock, modules):
-        super().__init__("Résultats - Statistiques - Exportation")
+        super().__init__(_t("Résultats - Statistiques - Exportation"))
         self.dock = dock
         self.modules = modules if isinstance(modules, (list, tuple)) else [modules]
         lay = QVBoxLayout(self)
-        self.info = QLabel("Aucune analyse exécutée dans ce module.")
+        self.info = QLabel(_t("Aucune analyse exécutée dans ce module."))
         self.info.setWordWrap(True)
         self.info.setStyleSheet("color:#555;")
         lay.addWidget(self.info)
         self.map_combo = QComboBox()
-        self.map_combo.setToolTip("Couche à mettre en carte ou à exporter")
+        self.map_combo.setToolTip(_t("Couche à mettre en carte ou à exporter"))
         lay.addWidget(self.map_combo)
         grid = QGridLayout()
         self.btn = {}
@@ -163,9 +164,9 @@ class ResultsBox(QGroupBox):
             b.setEnabled(enabled)
         self.map_combo.clear()
         if not enabled:
-            self.info.setText("Aucune analyse exécutée dans ce module.")
+            self.info.setText(_t("Aucune analyse exécutée dans ce module."))
             return
-        self.info.setText("Dernière analyse : <b>{}</b> ({}) - {} couche(s), {} tableau(x)".format(
+        self.info.setText(_t("Dernière analyse : <b>{}</b> ({}) - {} couche(s), {} tableau(x)").format(
             r.title, r.created.strftime("%d/%m/%Y %H:%M"), len(r.layers), len(r.tables)))
         for spec in r.layers:
             self.map_combo.addItem(spec.name, spec)
@@ -185,7 +186,7 @@ class TableDialog(QDialog):
 
     def __init__(self, result, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Statistiques - {}".format(result.title))
+        self.setWindowTitle(_t("Statistiques - {}").format(result.title))
         self.resize(900, 560)
         lay = QVBoxLayout(self)
         head = QLabel("<b>{}</b><br/>{} · {}".format(result.title, result.module_title,
@@ -195,11 +196,11 @@ class TableDialog(QDialog):
         self.tables = []
         if result.summary:
             from ..engines.results import Table
-            self.tables.append(Table("Résumé des résultats", ["Indicateur", "Valeur", "Unité"],
+            self.tables.append(Table(_t("Résumé des résultats"), [_t("Indicateur"), _t("Valeur"), _t("Unité")],
                                      [list(s) for s in result.summary]))
         if result.params:
             from ..engines.results import Table
-            self.tables.append(Table("Paramètres utilisés", ["Paramètre", "Valeur", "Unité"],
+            self.tables.append(Table(_t("Paramètres utilisés"), [_t("Paramètre"), _t("Valeur"), _t("Unité")],
                                      [list(s) for s in result.params]))
         self.tables += list(result.tables)
         for t in self.tables:

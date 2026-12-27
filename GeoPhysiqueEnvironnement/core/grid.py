@@ -6,6 +6,8 @@ import os
 import numpy as np
 from osgeo import gdal, osr
 
+from ..i18n import _t
+
 # Voisinage D8 : (décalage ligne, décalage colonne), dans l'ordre E, SE, S, SO, O, NO, N, NE.
 OFFSETS = [(0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1)]
 # Codes de direction D8 de type ESRI, dans le même ordre.
@@ -39,7 +41,7 @@ class Feedback:
 
     def check(self):
         if self.is_canceled():
-            raise Canceled("Traitement annulé par l'utilisateur.")
+            raise Canceled(_t("Traitement annulé par l'utilisateur."))
 
 
 class DemGrid:
@@ -93,7 +95,7 @@ class DemGrid:
     def crs_description(self):
         s = self.srs()
         if not self.wkt:
-            return "non défini"
+            return _t("non défini")
         name = s.GetAttrValue("PROJCS") or s.GetAttrValue("GEOGCS") or "?"
         code = s.GetAuthorityCode(None)
         auth = s.GetAuthorityName(None)
@@ -106,12 +108,12 @@ class DemGrid:
 def read_dem(path, band=1):
     ds = gdal.Open(path)
     if ds is None:
-        raise IOError("Impossible d'ouvrir le raster : {}".format(path))
+        raise IOError(_t("Impossible d'ouvrir le raster : {}").format(path))
     if ds.RasterCount < band:
-        raise ValueError("Le raster ne contient pas la bande {}.".format(band))
+        raise ValueError(_t("Le raster ne contient pas la bande {}.").format(band))
     gt = ds.GetGeoTransform()
     if abs(gt[2]) > 1e-12 or abs(gt[4]) > 1e-12:
-        raise ValueError("Raster avec rotation : rééchantillonnez-le d'abord (gdalwarp).")
+        raise ValueError(_t("Raster avec rotation : rééchantillonnez-le d'abord (gdalwarp)."))
     b = ds.GetRasterBand(band)
     arr = b.ReadAsArray().astype(np.float64)
     nd = b.GetNoDataValue()
@@ -152,7 +154,7 @@ def write_raster(path, array, grid, dtype="float32", nodata=None):
     ds = drv.Create(path, grid.ncols, grid.nrows, 1, gdt,
                     ["COMPRESS=DEFLATE", "TILED=YES", "BIGTIFF=IF_SAFER"])
     if ds is None:
-        raise IOError("Écriture impossible : {}".format(path))
+        raise IOError(_t("Écriture impossible : {}").format(path))
     ds.SetGeoTransform(grid.gt)
     if grid.wkt:
         ds.SetProjection(grid.wkt)
@@ -185,7 +187,7 @@ def reproject_to_utm(src_path, dst_path, band=1):
                             creationOptions=["COMPRESS=DEFLATE", "TILED=YES"])
     ds = gdal.Warp(dst_path, src_path, options=opts)
     if ds is None:
-        raise IOError("Reprojection impossible.")
+        raise IOError(_t("Reprojection impossible."))
     ds = None
     return dst_path, epsg, res
 
@@ -198,7 +200,7 @@ def clip_to_polygon(src_path, dst_path, cutline_path, cutline_layer=None):
         kwargs["cutlineLayer"] = cutline_layer
     ds = gdal.Warp(dst_path, src_path, options=gdal.WarpOptions(**kwargs))
     if ds is None:
-        raise IOError("Découpage impossible.")
+        raise IOError(_t("Découpage impossible."))
     ds = None
     return dst_path
 
@@ -216,54 +218,54 @@ def validate_dem(grid, max_cells=60_000_000):
 
     srs = grid.srs()
     if not grid.wkt:
-        add("erreur", "Système de coordonnées", "Aucun SCR défini : distances et superficies impossibles.")
+        add("erreur", _t("Système de coordonnées"), _t("Aucun SCR défini : distances et superficies impossibles."))
     elif srs.IsGeographic():
-        add("erreur", "Système de coordonnées",
-            "SCR géographique ({}) : les pentes et superficies exigent un SCR projeté métrique. "
-            "Utilisez « Reprojeter en UTM ».".format(grid.crs_description()))
+        add("erreur", _t("Système de coordonnées"),
+            _t("SCR géographique ({}) : les pentes et superficies exigent un SCR projeté métrique. "
+            "Utilisez « Reprojeter en UTM ».").format(grid.crs_description()))
     else:
-        add("ok", "Système de coordonnées", grid.crs_description())
+        add("ok", _t("Système de coordonnées"), grid.crs_description())
         unit = (srs.GetLinearUnitsName() or "").lower()
         factor = srs.GetLinearUnits()
         if abs(factor - 1.0) > 1e-9:
-            add("erreur", "Unités horizontales",
-                "Unité linéaire « {} » ({} m) : reprojetez en mètres.".format(unit, factor))
+            add("erreur", _t("Unités horizontales"),
+                _t("Unité linéaire « {} » ({} m) : reprojetez en mètres.").format(unit, factor))
         else:
-            add("ok", "Unités horizontales", "mètre")
+            add("ok", _t("Unités horizontales"), _t("mètre"))
 
-    add("ok", "Unités verticales",
-        "Supposées en mètres (non vérifiables dans le fichier). Corrigez le facteur Z si besoin.")
+    add("ok", _t("Unités verticales"),
+        _t("Supposées en mètres (non vérifiables dans le fichier). Corrigez le facteur Z si besoin."))
 
     ratio = grid.dx / grid.dy if grid.dy else 0
     if abs(ratio - 1) > 0.01:
-        add("avertissement", "Résolution",
-            "Cellules non carrées ({:.3f} × {:.3f}) : les calculs D8 en tiennent compte, "
-            "mais un rééchantillonnage carré est préférable.".format(grid.dx, grid.dy))
+        add("avertissement", _t("Résolution"),
+            _t("Cellules non carrées ({:.3f} × {:.3f}) : les calculs D8 en tiennent compte, "
+            "mais un rééchantillonnage carré est préférable.").format(grid.dx, grid.dy))
     else:
-        add("ok", "Résolution", "{:.3f} × {:.3f} (unités du SCR)".format(grid.dx, grid.dy))
+        add("ok", _t("Résolution"), _t("{:.3f} × {:.3f} (unités du SCR)").format(grid.dx, grid.dy))
 
     n = grid.nrows * grid.ncols
     add("ok" if n <= max_cells else "avertissement", "Dimensions",
-        "{} colonnes × {} lignes = {:,} cellules".format(grid.ncols, grid.nrows, n).replace(",", " ")
-        + ("" if n <= max_cells else " : volume élevé, mémoire et temps de calcul importants."))
+        _t("{} colonnes × {} lignes = {:,} cellules").format(grid.ncols, grid.nrows, n).replace(",", " ")
+        + ("" if n <= max_cells else _t(" : volume élevé, mémoire et temps de calcul importants.")))
 
     valid = grid.valid
     nvalid = int(valid.sum())
     if nvalid == 0:
-        add("erreur", "Valeurs NoData", "Aucune cellule valide.")
+        add("erreur", _t("Valeurs NoData"), _t("Aucune cellule valide."))
         return checks
     pct = 100.0 * (n - nvalid) / n
-    add("ok" if pct < 50 else "avertissement", "Valeurs NoData",
-        "{:.2f} % de cellules NoData".format(pct))
+    add("ok" if pct < 50 else "avertissement", _t("Valeurs NoData"),
+        _t("{:.2f} % de cellules NoData").format(pct))
     zmin, zmax = float(np.nanmin(grid.z)), float(np.nanmax(grid.z))
     if zmin < -500 or zmax > 9000:
-        add("avertissement", "Cohérence altimétrique",
-            "Altitudes {:.1f} à {:.1f} : hors de la plage terrestre plausible, vérifiez l'unité "
-            "et la valeur NoData.".format(zmin, zmax))
+        add("avertissement", _t("Cohérence altimétrique"),
+            _t("Altitudes {:.1f} à {:.1f} : hors de la plage terrestre plausible, vérifiez l'unité "
+            "et la valeur NoData.").format(zmin, zmax))
     elif zmax - zmin < 1e-6:
-        add("erreur", "Cohérence altimétrique", "MNT plat (altitude constante).")
+        add("erreur", _t("Cohérence altimétrique"), _t("MNT plat (altitude constante)."))
     else:
-        add("ok", "Cohérence altimétrique", "Altitudes {:.2f} à {:.2f}".format(zmin, zmax))
+        add("ok", _t("Cohérence altimétrique"), _t("Altitudes {:.2f} à {:.2f}").format(zmin, zmax))
     return checks
 
 

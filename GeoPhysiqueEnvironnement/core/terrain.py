@@ -13,12 +13,13 @@ import math
 import numpy as np
 from scipy import ndimage
 
+from ..i18n import _t
 from .grid import fill_nodata_nearest
 
 # Classes de pente FAO (2006), Guidelines for soil description, en %.
 FAO_SLOPE_BREAKS = [2, 5, 10, 15, 30, 60]
-FAO_SLOPE_LABELS = ["Plat (0-2 %)", "Faible (2-5 %)", "Modérée (5-10 %)", "Forte (10-15 %)",
-                    "Modérément raide (15-30 %)", "Raide (30-60 %)", "Très raide (> 60 %)"]
+FAO_SLOPE_LABELS = [_t("Plat (0-2 %)"), _t("Faible (2-5 %)"), _t("Modérée (5-10 %)"), _t("Forte (10-15 %)"),
+                    _t("Modérément raide (15-30 %)"), _t("Raide (30-60 %)"), _t("Très raide (> 60 %)")]
 
 
 def window_cells(size_m, dx, minimum=3):
@@ -280,7 +281,7 @@ def aspect_classes(asp):
     return out
 
 
-ASPECT_LABELS = ["Plat", "Nord", "Nord-est", "Est", "Sud-est", "Sud", "Sud-ouest", "Ouest", "Nord-ouest"]
+ASPECT_LABELS = [_t("Plat"), _t("Nord"), _t("Nord-est"), _t("Est"), _t("Sud-est"), _t("Sud"), _t("Sud-ouest"), _t("Ouest"), _t("Nord-ouest")]
 
 
 def hypsometric_curve(z, nbins=100):

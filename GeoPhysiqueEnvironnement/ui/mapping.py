@@ -8,6 +8,7 @@ import numpy as np
 from qgis.core import (QgsProject, QgsRectangle, QgsVectorLayer, QgsGraduatedSymbolRenderer, QgsRendererRange,
                        QgsSymbol)
 
+from ..i18n import _t
 from ..engines import cartography as C
 from ..engines import report as R
 from ..engines import statistics as ST
@@ -66,13 +67,13 @@ class MapBuilder:
         for key, title in C.MAP_CATALOGUE:
             if key == "localisation":
                 ok = "bassin" in prod and any(k in prod for k in ("hypsometrie", "ombrage"))
-                hint = "délimiter un bassin et lancer l'analyse topographique"
+                hint = _t("délimiter un bassin et lancer l'analyse topographique")
             elif key == "parametres":
                 ok = "sous_bassins" in prod or "bassin" in prod
-                hint = "délimiter un bassin ou des sous-bassins"
+                hint = _t("délimiter un bassin ou des sous-bassins")
             else:
                 ok = any(k in prod for k in SOURCES.get(key, [key]))
-                hint = "exécuter le module correspondant"
+                hint = _t("exécuter le module correspondant")
             rows.append((key, title, ok, hint))
         return rows
 
@@ -91,7 +92,7 @@ class MapBuilder:
         s, _ = self._first(["bassin"])
         if s is None:
             return None
-        lyr = QgsVectorLayer(s.uri, "Limite du bassin versant", "ogr")
+        lyr = QgsVectorLayer(s.uri, _t("Limite du bassin versant"), "ogr")
         if not lyr.isValid():
             return None
         apply_style(lyr, {"type": "outline", "color": "#000000", "width": 0.8})
@@ -104,7 +105,7 @@ class MapBuilder:
         return QgsRectangle(lyr.extent()) if lyr is not None else None
 
     def info(self, spec, result):
-        src = self.settings.get("source") or "MNT : {}".format(os.path.basename(result.dem_source or ""))
+        src = self.settings.get("source") or _t("MNT : {}").format(os.path.basename(result.dem_source or ""))
         meth = (result.method or "").split("\n")[0]
         if len(meth) > 230:
             meth = meth[:227] + "…"
@@ -188,7 +189,7 @@ class MapBuilder:
         basin_spec, res = prod.get("bassin", (None, None))
         if basin_spec is None:
             return None
-        outline = QgsVectorLayer(basin_spec.uri, "Bassin versant", "ogr")
+        outline = QgsVectorLayer(basin_spec.uri, _t("Bassin versant"), "ogr")
         apply_style(outline, {"type": "outline", "color": "#d7191c", "width": 1.2})
         self._keep.append(outline)
         layers, legend = [outline], [outline]
@@ -209,13 +210,13 @@ class MapBuilder:
             if extent is None:
                 extent = QgsRectangle(hs.extent())
         return C.MapSpec("localisation", C.MAP_TITLES["localisation"], layers, legend, extent,
-                         self.info(basin_spec, res), subtitle="Bassin dans l'emprise du MNT")
+                         self.info(basin_spec, res), subtitle=_t("Bassin dans l'emprise du MNT"))
 
     def _parameters(self, prod, field):
         spec, res = prod.get("sous_bassins") or prod.get("bassin") or (None, None)
         if spec is None:
             return None
-        lyr = QgsVectorLayer(spec.uri, "Paramètre : {}".format(field), "ogr")
+        lyr = QgsVectorLayer(spec.uri, _t("Paramètre : {}").format(field), "ogr")
         if not lyr.isValid() or lyr.fields().indexOf(field) < 0:
             return None
         vals = [f[field] for f in lyr.getFeatures()]
@@ -255,7 +256,7 @@ class MapBuilder:
         out = []
         stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         if atlas and len(specs) > 1:
-            layout = C.build_layout(specs, name or "Atlas TGS {}".format(stamp))
+            layout = C.build_layout(specs, name or _t("Atlas TGS {}").format(stamp))
             path = os.path.join(folder, "atlas_{}.pdf".format(stamp))
             C.export_layout(layout, path, "pdf", dpi)
             out.append(path)
@@ -351,7 +352,7 @@ def export_all(registry, root, builder=None, map_files=(), with_maps=False, prog
         if progress:
             progress(100.0 * (i + 1) / max(1, len(results)))
     if synth:
-        t = Table("Synthèse des analyses", ["Module", "Analyse", "Date", "Indicateur", "Valeur", "Unité"], synth)
+        t = Table(_t("Synthèse des analyses"), ["Module", _t("Analyse"), "Date", _t("Indicateur"), _t("Valeur"), _t("Unité")], synth)
         written.append(ST.write_xlsx([t], os.path.join(base, MODULE_DIRS["statistiques"], "synthese_analyses.xlsx")))
         written.append(ST.write_csv(t, os.path.join(base, MODULE_DIRS["statistiques"], "synthese_analyses.csv")))
     done = set()
@@ -369,9 +370,9 @@ def export_all(registry, root, builder=None, map_files=(), with_maps=False, prog
         if specs:
             written += builder.export(specs, os.path.join(base, MODULE_DIRS["cartes"]), "pdf", atlas=True)
     with open(os.path.join(base, "LISEZMOI.txt"), "w", encoding="utf-8") as f:
-        f.write("TGS - TerraGeo Science - exportation du {}\n\n".format(
+        f.write(_t("TGS - TerraGeo Science - exportation du {}\n\n").format(
             datetime.datetime.now().strftime("%d/%m/%Y %H:%M")))
-        f.write("{} analyse(s) exportée(s). Les dossiers des modules non exécutés ne sont pas créés.\n\n".format(len(results)))
+        f.write(_t("{} analyse(s) exportée(s). Les dossiers des modules non exécutés ne sont pas créés.\n\n").format(len(results)))
         for r in results:
             f.write("- {} : {} ({})\n".format(r.module_title, r.title, r.created.strftime("%d/%m/%Y %H:%M")))
     return base, written

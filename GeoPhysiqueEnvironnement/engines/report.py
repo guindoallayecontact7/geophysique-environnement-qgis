@@ -6,6 +6,7 @@ import os
 from qgis.PyQt.QtCore import QUrl, QMarginsF, QSizeF
 from qgis.PyQt.QtGui import QTextDocument, QPdfWriter, QPageSize, QPageLayout
 
+from ..i18n import _t
 from .statistics import fmt, APP_NAME, AUTHOR
 
 MAX_ROWS = 60
@@ -28,21 +29,21 @@ def result_html(result, max_rows=MAX_ROWS):
     p.append("<h1>{}</h1>".format(_h(result.title)))
     p.append('<p class="small">{} · {} · {} · {}</p>'.format(
         _h(APP_NAME), _h(result.module_title), result.created.strftime("%d/%m/%Y %H:%M"), _h(AUTHOR)))
-    p.append("<h2>Données d'entrée</h2><table>")
-    rows = [("MNT", result.dem_source), ("Système de coordonnées", result.crs), ("Résolution", result.resolution)]
+    p.append(_t("<h2>Données d'entrée</h2><table>"))
+    rows = [(_t("MNT"), result.dem_source), (_t("Système de coordonnées"), result.crs), (_t("Résolution"), result.resolution)]
     rows += list(result.inputs)
     for k, v in rows:
         if v:
             p.append("<tr><th align='left'>{}</th><td>{}</td></tr>".format(_h(k), _h(v)))
     p.append("</table>")
     if result.params:
-        p.append("<h2>Paramètres</h2><table><tr><th>Paramètre</th><th>Valeur</th><th>Unité</th></tr>")
+        p.append(_t("<h2>Paramètres</h2><table><tr><th>Paramètre</th><th>Valeur</th><th>Unité</th></tr>"))
         for k, v, u in result.params:
             p.append("<tr><td>{}</td><td>{}</td><td>{}</td></tr>".format(
                 _h(k), _h(v if isinstance(v, str) else fmt(v)), _h(u)))
         p.append("</table>")
     if result.summary:
-        p.append("<h2>Résumé des résultats</h2><table><tr><th>Indicateur</th><th>Valeur</th><th>Unité</th></tr>")
+        p.append(_t("<h2>Résumé des résultats</h2><table><tr><th>Indicateur</th><th>Valeur</th><th>Unité</th></tr>"))
         for k, v, u in result.summary:
             p.append("<tr><td>{}</td><td>{}</td><td>{}</td></tr>".format(
                 _h(k), _h(v if isinstance(v, str) else fmt(v)), _h(u)))
@@ -56,21 +57,21 @@ def result_html(result, max_rows=MAX_ROWS):
             p.append("<tr>" + "".join("<td>{}</td>".format(_h(fmt(v))) for v in r) + "</tr>")
         p.append("</table>")
         if len(t.rows) > max_rows:
-            p.append('<p class="small">{} lignes sur {} affichées ; tableau complet dans les fichiers CSV et Excel.</p>'
+            p.append(_t('<p class="small">{} lignes sur {} affichées ; tableau complet dans les fichiers CSV et Excel.</p>')
                      .format(max_rows, len(t.rows)))
         if t.note:
             p.append('<p class="small">{}</p>'.format(_h(t.note)))
     pngs = [c for c in result.charts if c.lower().endswith(".png")]
     if pngs:
-        p.append("<h2>Graphiques</h2>")
+        p.append(_t("<h2>Graphiques</h2>"))
         for c in pngs:
             p.append('<p><img src="{}" width="460"/></p>'.format(QUrl.fromLocalFile(c).toString()))
     if result.method:
-        p.append("<h2>Méthode de calcul</h2><p>{}</p>".format(_h(result.method).replace("\n", "<br/>")))
+        p.append(_t("<h2>Méthode de calcul</h2><p>{}</p>").format(_h(result.method).replace("\n", "<br/>")))
     if result.limits:
-        p.append("<h2>Limites méthodologiques</h2><p>{}</p>".format(_h(result.limits).replace("\n", "<br/>")))
+        p.append(_t("<h2>Limites méthodologiques</h2><p>{}</p>").format(_h(result.limits).replace("\n", "<br/>")))
     if result.warnings:
-        p.append("<h2>Avertissements</h2><ul>" + "".join("<li>{}</li>".format(_h(w)) for w in result.warnings) + "</ul>")
+        p.append(_t("<h2>Avertissements</h2><ul>") + "".join("<li>{}</li>".format(_h(w)) for w in result.warnings) + "</ul>")
     p.append("</body></html>")
     return "".join(p)
 

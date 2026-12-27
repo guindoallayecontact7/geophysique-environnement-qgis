@@ -9,17 +9,18 @@ Geology, chap. 2 ; Wood (1996) pour les courbures longitudinale et transversale.
 import numpy as np
 from scipy import ndimage
 
+from ..i18n import _t
 from .grid import fill_nodata_nearest
 from .terrain import derivatives_evans, slope, tpi
 
 CURVATURE_NAMES = {
-    "general": "Courbure générale",
-    "profile": "Courbure de profil",
-    "plan": "Courbure planaire",
-    "longitudinal": "Courbure longitudinale",
-    "cross": "Courbure transversale",
-    "minimum": "Courbure minimale",
-    "maximum": "Courbure maximale",
+    "general": _t("Courbure générale"),
+    "profile": _t("Courbure de profil"),
+    "plan": _t("Courbure planaire"),
+    "longitudinal": _t("Courbure longitudinale"),
+    "cross": _t("Courbure transversale"),
+    "minimum": _t("Courbure minimale"),
+    "maximum": _t("Courbure maximale"),
 }
 
 
@@ -95,7 +96,7 @@ def sign_classes(curv, tol):
     return out
 
 
-SIGN_LABELS = ["Concave", "Plane", "Convexe"]
+SIGN_LABELS = ["Concave", _t("Plane"), _t("Convexe")]
 
 
 def slope_forms(profile_c, plan_c, tol_profile, tol_plan):
@@ -112,9 +113,9 @@ def slope_forms(profile_c, plan_c, tol_profile, tol_plan):
 
 
 SLOPE_FORM_LABELS = [
-    "Versant concave convergent", "Versant concave rectiligne", "Versant concave divergent",
-    "Versant rectiligne convergent", "Versant rectiligne", "Versant rectiligne divergent",
-    "Versant convexe convergent", "Versant convexe rectiligne", "Versant convexe divergent",
+    _t("Versant concave convergent"), _t("Versant concave rectiligne"), _t("Versant concave divergent"),
+    _t("Versant rectiligne convergent"), _t("Versant rectiligne"), _t("Versant rectiligne divergent"),
+    _t("Versant convexe convergent"), _t("Versant convexe rectiligne"), _t("Versant convexe divergent"),
 ]
 
 
@@ -152,7 +153,7 @@ def wood_features(slope_deg, cross_c, kmin, kmax, slope_tol, curv_tol):
     return out
 
 
-WOOD_LABELS = ["Plan", "Sommet", "Crête", "Col", "Talweg", "Dépression"]
+WOOD_LABELS = [_t("Plan"), _t("Sommet"), _t("Crête"), _t("Col"), _t("Talweg"), _t("Dépression")]
 
 
 def _standardize(a):
@@ -180,8 +181,8 @@ def slope_position(z, dx, dy, radius_cells, flat_slope_deg=5.0):
     return out
 
 
-SLOPE_POSITION_LABELS = ["Crête, sommet", "Haut de versant", "Mi-versant",
-                         "Replat", "Bas de versant", "Vallée"]
+SLOPE_POSITION_LABELS = [_t("Crête, sommet"), _t("Haut de versant"), "Mi-versant",
+                         _t("Replat"), _t("Bas de versant"), _t("Vallée")]
 
 
 def weiss_landforms(z, dx, dy, small_cells, large_cells, flat_slope_deg=5.0):
@@ -207,10 +208,10 @@ def weiss_landforms(z, dx, dy, small_cells, large_cells, flat_slope_deg=5.0):
 
 
 WEISS_LABELS = [
-    "Vallées encaissées, talwegs profonds", "Talwegs de mi-versant, vallons",
-    "Talwegs d'amont, têtes de vallon", "Vallées en U", "Plaines", "Versants",
-    "Hauts de versant, replats sommitaux", "Crêtes locales, buttes en vallée",
-    "Crêtes de mi-versant, interfluves", "Sommets, crêtes majeures",
+    _t("Vallées encaissées, talwegs profonds"), _t("Talwegs de mi-versant, vallons"),
+    _t("Talwegs d'amont, têtes de vallon"), _t("Vallées en U"), _t("Plaines"), _t("Versants"),
+    _t("Hauts de versant, replats sommitaux"), _t("Crêtes locales, buttes en vallée"),
+    _t("Crêtes de mi-versant, interfluves"), _t("Sommets, crêtes majeures"),
 ]
 
 

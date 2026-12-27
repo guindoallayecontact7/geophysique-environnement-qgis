@@ -4,6 +4,8 @@ import os
 import time
 from urllib.parse import urlparse
 
+from ..i18n import _t
+
 try:
     import requests
 except ImportError:  # requests est fourni avec QGIS ; message clair sinon
@@ -18,9 +20,13 @@ class HttpError(Exception):
     pass
 
 
+class IncompleteDownload(HttpError):
+    """Fichier coupé avant la fin : le téléchargement est repris."""
+
+
 def _need():
     if requests is None:
-        raise HttpError("Le module Python « requests » est absent de cette installation de QGIS.")
+        raise HttpError(_t("Le module Python « requests » est absent de cette installation de QGIS."))
 
 
 def session():
@@ -32,11 +38,11 @@ def session():
 
 def _check(r, url):
     if r.status_code in (401, 403):
-        raise HttpError("Accès refusé ({}) par {}. Vérifiez l'identifiant du compte dans « Comptes ».".format(
+        raise HttpError(_t("Accès refusé ({}) par {}. Vérifiez l'identifiant du compte dans « Comptes ».").format(
             r.status_code, urlparse(url).netloc))
     if r.status_code >= 400:
         txt = r.text[:300].replace("\n", " ") if r.text else ""
-        raise HttpError("Erreur {} sur {} : {}".format(r.status_code, urlparse(url).netloc, txt))
+        raise HttpError(_t("Erreur {} sur {} : {}").format(r.status_code, urlparse(url).netloc, txt))
 
 
 def _request(method, url, sess=None, tries=3, **kw):
@@ -88,7 +94,7 @@ def _open(s, url, headers, auth_domains, pos):
             r.close()
             continue
         return r, url
-    raise HttpError("Trop de redirections pour {}".format(url))
+    raise HttpError(_t("Trop de redirections pour {}").format(url))
 
 
 def download(url, dest, headers=None, auth_domains=None, feedback=None, progress=None, sess=None, retries=4):
@@ -128,19 +134,19 @@ def download(url, dest, headers=None, auth_domains=None, feedback=None, progress
                                 progress(got, total)
                                 last = now
                 if total and got < total:
-                    raise HttpError("Téléchargement incomplet ({} / {} octets)".format(got, total))
+                    raise IncompleteDownload(_t("Téléchargement incomplet ({} / {} octets)").format(got, total))
                 if progress:
                     progress(got, total)
             break
         except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError,
                 HttpError) as exc:
-            if isinstance(exc, HttpError) and "incomplet" not in str(exc):
+            if isinstance(exc, HttpError) and not isinstance(exc, IncompleteDownload):
                 raise
             if attempt >= retries:
-                raise HttpError("Téléchargement interrompu après {} essais : {}. Relancez : il reprendra où il "
-                                "s'est arrêté.".format(retries + 1, exc))
+                raise HttpError(_t("Téléchargement interrompu après {} essais : {}. Relancez : il reprendra où il "
+                                "s'est arrêté.").format(retries + 1, exc))
             if feedback is not None:
-                feedback.info("Connexion interrompue, reprise ({}/{})…".format(attempt + 1, retries))
+                feedback.info(_t("Connexion interrompue, reprise ({}/{})…").format(attempt + 1, retries))
             time.sleep(2 + 3 * attempt)
     os.replace(part, dest)
     return dest
@@ -153,4 +159,4 @@ def human_size(n):
         if n < 1024:
             return "{:.0f} {}".format(n, unit)
         n /= 1024.0
-    return "{:.1f} To".format(n)
+    return _t("{:.1f} To").format(n)

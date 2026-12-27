@@ -2,13 +2,15 @@
 """Détection des moteurs de calcul disponibles."""
 import importlib
 
+from ..i18n import _t
+
 
 def python_modules():
     out = []
-    for mod, label, role in (("numpy", "NumPy", "calcul matriciel (obligatoire)"),
-                             ("scipy", "SciPy", "filtres et étiquetage (obligatoire)"),
-                             ("matplotlib", "Matplotlib", "graphiques et profils"),
-                             ("openpyxl", "openpyxl", "export Excel enrichi (sinon écriture XLSX minimale)")):
+    for mod, label, role in (("numpy", "NumPy", _t("calcul matriciel (obligatoire)")),
+                             ("scipy", "SciPy", _t("filtres et étiquetage (obligatoire)")),
+                             ("matplotlib", "Matplotlib", _t("graphiques et profils")),
+                             ("openpyxl", "openpyxl", _t("export Excel enrichi (sinon écriture XLSX minimale)"))):
         try:
             m = importlib.import_module(mod)
             out.append((label, True, getattr(m, "__version__", ""), role))
@@ -18,10 +20,10 @@ def python_modules():
 
 
 PROVIDERS = [
-    (("gdal",), "GDAL", "pente, ombrage, courbes, comblement NoData (Processing)"),
+    (("gdal",), "GDAL", _t("pente, ombrage, courbes, comblement NoData (Processing)")),
     (("grass", "grass7"), "GRASS GIS", "r.watershed, r.fill.dir, r.geomorphon"),
-    (("sagang", "saga"), "SAGA GIS", "Fill Sinks (Wang & Liu), indices de terrain"),
-    (("wbt",), "WhiteboxTools", "Breach Depressions, indices hydrologiques"),
+    (("sagang", "saga"), "SAGA GIS", _t("Fill Sinks (Wang & Liu), indices de terrain")),
+    (("wbt",), "WhiteboxTools", _t("Breach Depressions, indices hydrologiques")),
 ]
 
 
@@ -55,17 +57,17 @@ def algorithm_available(alg_id):
 
 # Raccourcis vers les algorithmes Processing (conservés de la version 0.1 et complétés)
 SHORTCUTS = {
-    "topographie": [("Calculer la pente (GDAL)", "gdal:slope"), ("Calculer l'exposition (GDAL)", "gdal:aspect"),
-                    ("Créer un ombrage (GDAL)", "gdal:hillshade"),
-                    ("Calculer les courbes de niveau (GDAL)", "gdal:contour")],
-    "mnt": [("Combler les cellules NoData (GDAL)", "gdal:fillnodata"),
-            ("Reprojeter / rééchantillonner (GDAL)", "gdal:warpreproject"),
-            ("Découper par un masque (GDAL)", "gdal:cliprasterbymasklayer")],
-    "hydrologie": [("Ouvrir GRASS r.watershed", "grass:r.watershed"),
-                   ("GRASS r.fill.dir (comblement)", "grass:r.fill.dir"),
+    "topographie": [(_t("Calculer la pente (GDAL)"), "gdal:slope"), (_t("Calculer l'exposition (GDAL)"), "gdal:aspect"),
+                    (_t("Créer un ombrage (GDAL)"), "gdal:hillshade"),
+                    (_t("Calculer les courbes de niveau (GDAL)"), "gdal:contour")],
+    "mnt": [(_t("Combler les cellules NoData (GDAL)"), "gdal:fillnodata"),
+            (_t("Reprojeter / rééchantillonner (GDAL)"), "gdal:warpreproject"),
+            (_t("Découper par un masque (GDAL)"), "gdal:cliprasterbymasklayer")],
+    "hydrologie": [(_t("Ouvrir GRASS r.watershed"), "grass:r.watershed"),
+                   (_t("GRASS r.fill.dir (comblement)"), "grass:r.fill.dir"),
                    ("SAGA Fill Sinks (Wang & Liu)", "sagang:fillsinkswangliu"),
-                   ("WhiteboxTools Breach Depressions (moindre coût)", "wbt:BreachDepressionsLeastCost")],
-    "geomorphologie": [("GRASS r.geomorphon (géomorphons)", "grass:r.geomorphon"),
+                   (_t("WhiteboxTools Breach Depressions (moindre coût)"), "wbt:BreachDepressionsLeastCost")],
+    "geomorphologie": [(_t("GRASS r.geomorphon (géomorphons)"), "grass:r.geomorphon"),
                        ("SAGA Morphometric Features", "sagang:morphometricfeatures")],
 }
 

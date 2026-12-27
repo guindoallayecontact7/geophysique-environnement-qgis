@@ -11,14 +11,16 @@ import os
 import re
 import unicodedata
 
+from ..i18n import _t
+
 MODULES = [
-    ("topographie", "Analyse topographique", "01_Topographie"),
-    ("morphometrie", "Analyse morphométrique", "02_Morphometrie"),
-    ("geomorphologie", "Analyse géomorphologique", "03_Geomorphologie"),
-    ("hydrologie", "Analyse hydrologique", "04_Hydrologie"),
-    ("bassins", "Bassins versants", "05_Bassins_Versants"),
-    ("sous_bassins", "Sous-bassins versants", "06_Sous_Bassins"),
-    ("profils", "Profils topographiques", "07_Profils"),
+    ("topographie", _t("Analyse topographique"), "01_Topographie"),
+    ("morphometrie", _t("Analyse morphométrique"), "02_Morphometrie"),
+    ("geomorphologie", _t("Analyse géomorphologique"), "03_Geomorphologie"),
+    ("hydrologie", _t("Analyse hydrologique"), "04_Hydrologie"),
+    ("bassins", _t("Bassins versants"), "05_Bassins_Versants"),
+    ("sous_bassins", _t("Sous-bassins versants"), "06_Sous_Bassins"),
+    ("profils", _t("Profils topographiques"), "07_Profils"),
 ]
 MODULE_TITLES = {k: t for k, t, _ in MODULES}
 MODULE_DIRS = {k: d for k, _, d in MODULES}

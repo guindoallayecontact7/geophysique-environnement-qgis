@@ -6,6 +6,8 @@ Les tâches de calcul décrivent le style sous forme de dict (sans Qt) ;
 """
 import numpy as np
 
+from ..i18n import _t
+
 RAMPS = {
     "hypsometrie": ["#0b6e34", "#4fa847", "#a9cf6a", "#efe7a0", "#e3bf75", "#c08b4f", "#8c5a33", "#6b4127", "#f4f1ec"],
     "pente": ["#1a9641", "#a6d96a", "#ffffbf", "#fdae61", "#d7191c"],
@@ -169,7 +171,7 @@ def _vector(layer, style):
             sym = QgsSymbol.defaultSymbol(gtype)
             sym.setColor(_qcolor(cols[min(o - 1, len(cols) - 1)]))
             sym.setWidth(0.2 + 0.35 * (o - 1))
-            ranges.append(QgsRendererRange(o - 0.5, o + 0.5, sym, "{} {}".format(style.get("label", "Ordre"), o)))
+            ranges.append(QgsRendererRange(o - 0.5, o + 0.5, sym, "{} {}".format(style.get("label", _t("Ordre")), o)))
         layer.setRenderer(QgsGraduatedSymbolRenderer(field, ranges))
     elif t == "streams_bins":
         field = style.get("field", "shreve")
@@ -223,8 +225,8 @@ def _vector(layer, style):
         layer.renderer().setSymbol(sym)
     elif t == "contours":
         root = QgsRuleBasedRenderer.Rule(None)
-        for expr, width, color, label in (('"maitresse" = 1', 0.45, "#5a3a1a", "Courbe maîtresse"),
-                                          ('"maitresse" = 0', 0.18, "#a0785a", "Courbe intermédiaire")):
+        for expr, width, color, label in (('"maitresse" = 1', 0.45, "#5a3a1a", _t("Courbe maîtresse")),
+                                          ('"maitresse" = 0', 0.18, "#a0785a", _t("Courbe intermédiaire"))):
             sym = QgsSymbol.defaultSymbol(gtype)
             sym.setColor(_qcolor(color))
             sym.setWidth(width)

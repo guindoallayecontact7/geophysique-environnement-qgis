@@ -11,6 +11,7 @@ from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform, Qgs
                        QgsProject, QgsMapLayerProxyModel, QgsWkbTypes)
 from qgis.gui import QgsMapLayerComboBox, QgsProjectionSelectionWidget, QgsFileWidget
 
+from ..i18n import _t
 from ..analyses import (topography, morphometry_indices, geomorphology, hydrology, basins, profiles)
 from ..analyses.common import km2_to_cells, cells_to_km2, suggest_threshold_cells
 from ..core import geomorph as GM, terrain as T
@@ -60,14 +61,14 @@ class Page(QWidget):
         self.lay.addWidget(b)
         return b
 
-    def shortcuts(self, group_key, caption="Algorithmes Processing (GDAL, GRASS, SAGA, WhiteboxTools)"):
+    def shortcuts(self, group_key, caption=_t("Algorithmes Processing (GDAL, GRASS, SAGA, WhiteboxTools)")):
         box = QGroupBox(caption)
         grid = QGridLayout(box)
         for i, (label, alg) in enumerate(P.SHORTCUTS.get(group_key, [])):
             b = QPushButton(label)
             real = P.resolve_algorithm(alg)
             b.setEnabled(real is not None)
-            b.setToolTip(real or "Indisponible : activez le fournisseur dans Traitements > Options > Fournisseurs.")
+            b.setToolTip(real or _t("Indisponible : activez le fournisseur dans Traitements > Options > Fournisseurs."))
             b.clicked.connect(lambda checked=False, a=alg: self.dock.launch_algorithm(a))
             grid.addWidget(b, i // 2, i % 2)
         self.lay.addWidget(box)
@@ -83,50 +84,35 @@ class Page(QWidget):
 
 # ==========================================================================
 class DashboardPage(Page):
-    key, caption = "dashboard", "Tableau de bord"
+    key, caption = "dashboard", _t("Session et exportation")
 
     def build(self):
-        from ..plugin import plugin_version, PLUGIN_DIR
-        from qgis.PyQt.QtGui import QPixmap
-        logo = QPixmap(os.path.join(PLUGIN_DIR, "icons", "terra_geo_science_logo.png"))
-        if not logo.isNull():
-            lab = QLabel()
-            lab.setPixmap(logo.scaledToWidth(380, Qt.TransformationMode.SmoothTransformation))
-            lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.lay.addWidget(lab)
-        self.lay.addWidget(note(
-            "TGS - TerraGeo Science {} - Allaye GUINDO. Analyses topographiques, morphométriques, "
-            "géomorphologiques et hydrologiques à partir d'un MNT projeté en mètres. Sélectionnez le MNT en haut "
-            "du panneau, puis une rubrique.".format(plugin_version()), "#333"))
-        eng = QGroupBox("Moteurs de calcul disponibles")
+        self.lay.addWidget(note(_t("Les analyses lancées depuis l'ouverture de QGIS, et leur exportation en une fois.")))
+        eng = QGroupBox(_t("Moteurs de calcul disponibles"))
         v = QVBoxLayout(eng)
         self.engines = QLabel()
         self.engines.setWordWrap(True)
         self.engines.setTextFormat(Qt.TextFormat.RichText)
         v.addWidget(self.engines)
         self.lay.addWidget(eng)
-        box = QGroupBox("Analyses de la session")
+        box = QGroupBox(_t("Analyses de la session"))
         v = QVBoxLayout(box)
         self.table = TableView()
         self.table.setMinimumHeight(170)
         v.addWidget(self.table)
         h = QHBoxLayout()
-        b = QPushButton("Afficher les statistiques")
+        b = QPushButton(_t("Afficher les statistiques"))
         b.clicked.connect(self.show_selected)
-        h.addWidget(b)
-        b = QPushButton("Charger un MNT de démonstration")
-        b.setToolTip("Ouvre un fichier GeoTIFF et l'ajoute au projet")
-        b.clicked.connect(self.dock.open_dem_file)
         h.addWidget(b)
         v.addLayout(h)
         self.lay.addWidget(box)
-        big = QPushButton("EXPORTER TOUTES LES ANALYSES")
+        big = QPushButton(_t("EXPORTER TOUTES LES ANALYSES"))
         big.setStyleSheet("QPushButton{background:#b35806;color:white;font-weight:bold;padding:8px;font-size:10.5pt;}")
-        big.setToolTip("Regroupe couches, statistiques (TXT, CSV, Excel), fiches PDF, graphiques et cartes dans "
-                       "GeoPhysique_Export/, un dossier par module exécuté.")
+        big.setToolTip(_t("Regroupe couches, statistiques (TXT, CSV, Excel), fiches PDF, graphiques et cartes dans "
+                       "GeoPhysique_Export/, un dossier par module exécuté."))
         big.clicked.connect(self.dock.export_everything)
         self.lay.addWidget(big)
-        self.maps_too = check("Inclure un atlas PDF de toutes les cartes disponibles", False)
+        self.maps_too = check(_t("Inclure un atlas PDF de toutes les cartes disponibles"), False)
         self.lay.addWidget(self.maps_too)
         self.refresh()
 
@@ -136,13 +122,13 @@ class DashboardPage(Page):
             lines.append("{} <b>{}</b> {} - {}".format("✔" if ok else "✘", label, ver, role))
         for label, ok, pid, role in P.processing_providers():
             lines.append("{} <b>{}</b>{} - {}".format("✔" if ok else "✘", label, " ({})".format(pid) if pid else
-                                                       " (non activé)", role))
-        lines.append("✔ <b>Moteur natif TGS</b> - comblement, D8, MFD, D-Infinity, réseau, bassins")
+                                                       _t(" (non activé)"), role))
+        lines.append(_t("✔ <b>Moteur natif TGS</b> - comblement, D8, MFD, D-Infinity, réseau, bassins"))
         self.engines.setText("<br/>".join(lines))
         from ..engines.results import Table
         rows = [[r.module_title, r.title, r.created.strftime("%H:%M:%S"), len(r.layers), len(r.tables)]
                 for r in self.dock.registry.all()]
-        self.table.set_table(Table("", ["Module", "Analyse", "Heure", "Couches", "Tableaux"], rows))
+        self.table.set_table(Table("", ["Module", _t("Analyse"), _t("Heure"), _t("Couches"), _t("Tableaux")], rows))
 
     def show_selected(self):
         items = self.dock.registry.all()
@@ -153,42 +139,42 @@ class DashboardPage(Page):
 
 # ==========================================================================
 class DemPage(Page):
-    key, caption = "mnt", "Gestion des MNT"
+    key, caption = "mnt", _t("Gestion des MNT")
 
     def build(self):
-        self.lay.addWidget(note("Le MNT actif se choisit en haut du panneau. Les calculs exigent un système de "
-                                "coordonnées projeté en mètres ; les altitudes sont supposées en mètres."))
+        self.lay.addWidget(note(_t("Le MNT actif se choisit en haut du panneau. Les calculs exigent un système de "
+                                "coordonnées projeté en mètres ; les altitudes sont supposées en mètres.")))
         self.info = QLabel()
         self.info.setWordWrap(True)
         self.lay.addWidget(self.info)
-        b = QPushButton("Vérifier le MNT (SCR, unités, résolution, NoData, dimensions, altitudes)")
+        b = QPushButton(_t("Vérifier le MNT (SCR, unités, résolution, NoData, dimensions, altitudes)"))
         b.clicked.connect(self.validate)
         self.lay.addWidget(b)
         self.checks = TableView()
         self.checks.setMinimumHeight(170)
         self.lay.addWidget(self.checks)
-        f = Form("Préparation du MNT")
-        b = QPushButton("Reprojeter en UTM (WGS 84, zone du centre du MNT)")
-        b.setToolTip("Rééchantillonnage bilinéaire à une résolution métrique équivalente ; le résultat devient le MNT actif.")
+        f = Form(_t("Préparation du MNT"))
+        b = QPushButton(_t("Reprojeter en UTM (WGS 84, zone du centre du MNT)"))
+        b.setToolTip(_t("Rééchantillonnage bilinéaire à une résolution métrique équivalente ; le résultat devient le MNT actif."))
         b.clicked.connect(self.reproject)
         f.full(b)
         self.mask = QgsMapLayerComboBox()
         self.mask.setFilters(_filter("PolygonLayer"))
-        f.row("Masque d'étude", self.mask, "Couche polygonale (zone d'étude, bassin) utilisée pour découper le MNT")
-        b = QPushButton("Découper le MNT par le masque")
+        f.row(_t("Masque d'étude"), self.mask, _t("Couche polygonale (zone d'étude, bassin) utilisée pour découper le MNT"))
+        b = QPushButton(_t("Découper le MNT par le masque"))
         b.clicked.connect(self.clip)
         f.full(b)
         self.lay.addWidget(f)
-        self.shortcuts("mnt", "Outils Processing de préparation (GDAL)")
+        self.shortcuts("mnt", _t("Outils Processing de préparation (GDAL)"))
 
     def on_dem_changed(self):
         lyr = self.dock.dem_layer()
         if lyr is None:
-            self.info.setText("Aucun MNT sélectionné.")
+            self.info.setText(_t("Aucun MNT sélectionné."))
             return
         e = lyr.extent()
-        self.info.setText("<b>{}</b><br/>{}<br/>SCR : {} - {} × {} cellules - résolution {:g} × {:g}<br/>"
-                          "Emprise : {:.1f}, {:.1f} - {:.1f}, {:.1f}".format(
+        self.info.setText(_t("<b>{}</b><br/>{}<br/>SCR : {} - {} × {} cellules - résolution {:g} × {:g}<br/>"
+                          "Emprise : {:.1f}, {:.1f} - {:.1f}, {:.1f}").format(
                               lyr.name(), lyr.source(), lyr.crs().authid(), lyr.width(), lyr.height(),
                               lyr.rasterUnitsPerPixelX(), lyr.rasterUnitsPerPixelY(),
                               e.xMinimum(), e.yMinimum(), e.xMaximum(), e.yMaximum()))
@@ -200,10 +186,10 @@ class DemPage(Page):
         if not p:
             return
         g = self.dock.ctx.grid(p["dem_path"], p["band"])
-        rows = [[c["niveau"], c["controle"], c["message"]] for c in G.validate_dem(g)]
-        self.checks.set_table(Table("", ["Niveau", "Contrôle", "Message"], rows))
-        self.dock.log("Vérification du MNT : {} erreur(s), {} avertissement(s).".format(
-            sum(r[0] == "erreur" for r in rows), sum(r[0] == "avertissement" for r in rows)))
+        rows = [[_t(c["niveau"]), c["controle"], c["message"]] for c in G.validate_dem(g)]
+        self.checks.set_table(Table("", [_t("Niveau"), _t("Contrôle"), "Message"], rows))
+        self.dock.log(_t("Vérification du MNT : {} erreur(s), {} avertissement(s).").format(
+            sum(r[0] == _t("erreur") for r in rows), sum(r[0] == _t("avertissement") for r in rows)))
 
     def reproject(self):
         p = self.dock.dem_params(require_projected=False)
@@ -217,13 +203,13 @@ class DemPage(Page):
         def job(params, ctx, fb):
             return G.reproject_to_utm(params["dem_path"], dst, params["band"])
 
-        self.dock.run_raw("Reprojection du MNT", job, p, lambda r: self.dock.add_dem(r[0], "MNT UTM (EPSG:{})".format(r[1])))
+        self.dock.run_raw(_t("Reprojection du MNT"), job, p, lambda r: self.dock.add_dem(r[0], _t("MNT UTM (EPSG:{})").format(r[1])))
 
     def clip(self):
         p = self.dock.dem_params(require_projected=False)
         lyr = self.mask.currentLayer()
         if not p or lyr is None:
-            self.dock.warn("Choisissez un MNT et une couche de masque.")
+            self.dock.warn(_t("Choisissez un MNT et une couche de masque."))
             return
         from ..core import grid as G
         src = lyr.source().split("|")[0]
@@ -237,45 +223,45 @@ class DemPage(Page):
         def job(params, ctx, fb):
             return G.clip_to_polygon(params["dem_path"], dst, src, layer_name)
 
-        self.dock.run_raw("Découpage du MNT", job, p, lambda r: self.dock.add_dem(r, "MNT découpé"))
+        self.dock.run_raw(_t("Découpage du MNT"), job, p, lambda r: self.dock.add_dem(r, _t("MNT découpé")))
 
 
 # ==========================================================================
 class TopographyPage(Page):
-    key, caption, module = "topo", "Analyse topographique", "topographie"
+    key, caption, module = "topo", _t("Analyse topographique"), "topographie"
 
     def build(self):
-        self.prods = ChecksGroup("Produits", [
-            ("stats", "Statistiques altimétriques", True, "Min, max, moyenne, médiane, écart-type, variance, dénivelé"),
-            ("hypso", "Carte hypsométrique et classes", True, ""),
-            ("slope_deg", "Pente (degrés)", True, ""), ("slope_pct", "Pente (%)", True, ""),
-            ("slope_classes", "Classes de pente", True, "Classes FAO par défaut, modifiables ci-dessous"),
-            ("slope_zones", "Zones de fortes / faibles pentes", True, ""),
-            ("aspect", "Expositions", True, ""), ("hillshade", "Ombrage", True, ""),
-            ("multihillshade", "Ombrage multidirectionnel", True, ""),
-            ("contours", "Courbes de niveau et maîtresses", True, ""),
-            ("relief", "Relief relatif", True, ""), ("roughness", "Rugosité", True, ""),
-            ("breaks", "Ruptures de pente", True, ""),
+        self.prods = ChecksGroup(_t("Produits"), [
+            ("stats", _t("Statistiques altimétriques"), True, _t("Min, max, moyenne, médiane, écart-type, variance, dénivelé")),
+            ("hypso", _t("Carte hypsométrique et classes"), True, ""),
+            ("slope_deg", _t("Pente (degrés)"), True, ""), ("slope_pct", _t("Pente (%)"), True, ""),
+            ("slope_classes", _t("Classes de pente"), True, _t("Classes FAO par défaut, modifiables ci-dessous")),
+            ("slope_zones", _t("Zones de fortes / faibles pentes"), True, ""),
+            ("aspect", _t("Expositions"), True, ""), ("hillshade", _t("Ombrage"), True, ""),
+            ("multihillshade", _t("Ombrage multidirectionnel"), True, ""),
+            ("contours", _t("Courbes de niveau et maîtresses"), True, ""),
+            ("relief", _t("Relief relatif"), True, ""), ("roughness", _t("Rugosité"), True, ""),
+            ("breaks", _t("Ruptures de pente"), True, ""),
         ])
         self.lay.addWidget(self.prods)
-        f = Form("Paramètres")
-        self.zf = f.row("Facteur Z", spin(1.0, 0.0001, 100000, 0.1, 4), "Multiplie les altitudes (unités verticales ≠ horizontales)")
-        self.hn = f.row("Nombre de classes altimétriques", ispin(8, 2, 30))
-        self.hm = f.row("Découpage des classes", combo([("Amplitudes égales", "equal"), ("Effectifs égaux (quantiles)", "quantile")]))
-        self.az = f.row("Azimut de l'éclairage", spin(315, 0, 360, 15, 0, "°"))
-        self.alt = f.row("Hauteur de l'éclairage", spin(45, 1, 90, 5, 0, "°"))
-        self.ci = f.row("Équidistance des courbes", spin(0, 0, 10000, 5, 2, "m"),
-                        "0 = automatique (environ 20 à 50 courbes sur le dénivelé)")
-        self.cm = f.row("Courbe maîtresse toutes les", ispin(5, 1, 50, "courbes"))
-        self.rw = f.row("Fenêtre du relief relatif", spin(500, 10, 100000, 50, 0, "m"),
-                        "Convertie en nombre impair de cellules selon la résolution")
-        self.sb = f.row("Bornes des classes de pente", QLineEdit(", ".join(str(b) for b in T.FAO_SLOPE_BREAKS)),
-                        "En %, croissantes, séparées par des virgules (défaut : FAO 2006)")
-        self.zl = f.row("Seuil des faibles pentes", spin(5, 0, 1000, 1, 1, "%"))
-        self.zh = f.row("Seuil des fortes pentes", spin(15, 0, 1000, 1, 1, "%"))
+        f = Form(_t("Paramètres"))
+        self.zf = f.row(_t("Facteur Z"), spin(1.0, 0.0001, 100000, 0.1, 4), _t("Multiplie les altitudes (unités verticales ≠ horizontales)"))
+        self.hn = f.row(_t("Nombre de classes altimétriques"), ispin(8, 2, 30))
+        self.hm = f.row(_t("Découpage des classes"), combo([(_t("Amplitudes égales"), "equal"), (_t("Effectifs égaux (quantiles)"), "quantile")]))
+        self.az = f.row(_t("Azimut de l'éclairage"), spin(315, 0, 360, 15, 0, "°"))
+        self.alt = f.row(_t("Hauteur de l'éclairage"), spin(45, 1, 90, 5, 0, "°"))
+        self.ci = f.row(_t("Équidistance des courbes"), spin(0, 0, 10000, 5, 2, "m"),
+                        _t("0 = automatique (environ 20 à 50 courbes sur le dénivelé)"))
+        self.cm = f.row(_t("Courbe maîtresse toutes les"), ispin(5, 1, 50, "courbes"))
+        self.rw = f.row(_t("Fenêtre du relief relatif"), spin(500, 10, 100000, 50, 0, "m"),
+                        _t("Convertie en nombre impair de cellules selon la résolution"))
+        self.sb = f.row(_t("Bornes des classes de pente"), QLineEdit(", ".join(str(b) for b in T.FAO_SLOPE_BREAKS)),
+                        _t("En %, croissantes, séparées par des virgules (défaut : FAO 2006)"))
+        self.zl = f.row(_t("Seuil des faibles pentes"), spin(5, 0, 1000, 1, 1, "%"))
+        self.zh = f.row(_t("Seuil des fortes pentes"), spin(15, 0, 1000, 1, 1, "%"))
         self.lay.addWidget(f)
-        self.run_button("Lancer l'analyse topographique", self.run)
-        self.shortcuts("topographie", "Outils Processing (GDAL) - version 0.1")
+        self.run_button(_t("Lancer l'analyse topographique"), self.run)
+        self.shortcuts("topographie", _t("Outils Processing (GDAL) - version 0.1"))
 
     def run(self):
         p = self.dock.dem_params()
@@ -286,14 +272,14 @@ class TopographyPage(Page):
         except ValueError:
             breaks = []
         if not breaks or sorted(breaks) != breaks:
-            self.dock.warn("Bornes de pente invalides : nombres croissants séparés par « , ».")
+            self.dock.warn(_t("Bornes de pente invalides : nombres croissants séparés par « , »."))
             return
         p.update(products=self.prods.selected(), zfactor=self.zf.value(), hypso_n=self.hn.value(),
                  hypso_method=self.hm.currentData(), hs_azimuth=self.az.value(), hs_altitude=self.alt.value(),
                  contour_interval=self.ci.value() or None, contour_master=self.cm.value(),
                  relief_window_m=self.rw.value(), slope_breaks=breaks, zone_low=self.zl.value(),
                  zone_high=self.zh.value())
-        self.dock.run_analysis("Analyse topographique", topography.run, p)
+        self.dock.run_analysis(_t("Analyse topographique"), topography.run, p)
 
 
 # ==========================================================================
@@ -301,33 +287,33 @@ class HydroSettings(Form):
     """Paramètres hydrologiques partagés (prétraitement, routage, seuil)."""
 
     def __init__(self, dock):
-        super().__init__("Prétraitement et routage")
+        super().__init__(_t("Prétraitement et routage"))
         self.dock = dock
-        self.fill = self.row("Correction des dépressions", combo([
-            ("Comblement complet (Priority-Flood)", "fill"),
-            ("Comblement limité en profondeur", "fill_depth"),
-            ("Aucune (dépressions conservées)", "none")]),
-            "Les dépressions naturelles peuvent être conservées : choisissez la méthode adaptée au terrain.")
-        self.depth = self.row("Profondeur maximale comblée", spin(2.0, 0, 10000, 0.5, 2, "m"),
-                              "Au-delà, la dépression reste un puits naturel (option « limité en profondeur »)")
-        self.flow = self.row("Direction des écoulements", combo([
-            ("D8 (O'Callaghan & Mark)", "d8"), ("MFD (Freeman, multidirectionnel)", "mfd"),
+        self.fill = self.row(_t("Correction des dépressions"), combo([
+            (_t("Comblement complet (Priority-Flood)"), "fill"),
+            (_t("Comblement limité en profondeur"), "fill_depth"),
+            (_t("Aucune (dépressions conservées)"), "none")]),
+            _t("Les dépressions naturelles peuvent être conservées : choisissez la méthode adaptée au terrain."))
+        self.depth = self.row(_t("Profondeur maximale comblée"), spin(2.0, 0, 10000, 0.5, 2, "m"),
+                              _t("Au-delà, la dépression reste un puits naturel (option « limité en profondeur »)"))
+        self.flow = self.row(_t("Direction des écoulements"), combo([
+            ("D8 (O'Callaghan & Mark)", "d8"), (_t("MFD (Freeman, multidirectionnel)"), "mfd"),
             ("D-Infinity (Tarboton)", "dinf")]),
-            "Le réseau, les bassins et les ordres utilisent toujours le D8 ; MFD et D-Infinity servent aux "
-            "accumulations et aux indices (TWI, SPI, LS).")
-        self.exp = self.row("Exposant MFD", spin(1.1, 0.1, 10, 0.1, 2), "Freeman (1991) : 1,1")
+            _t("Le réseau, les bassins et les ordres utilisent toujours le D8 ; MFD et D-Infinity servent aux "
+            "accumulations et aux indices (TWI, SPI, LS)."))
+        self.exp = self.row(_t("Exposant MFD"), spin(1.1, 0.1, 10, 0.1, 2), _t("Freeman (1991) : 1,1"))
         h = QHBoxLayout()
         self.thr = spin(1.0, 0.0001, 1e6, 0.1, 4, "km²")
-        self.thr.setToolTip("Aire drainée minimale pour qu'une cellule appartienne au réseau")
+        self.thr.setToolTip(_t("Aire drainée minimale pour qu'une cellule appartienne au réseau"))
         self.cells = QLabel()
-        sug = QPushButton("Suggérer")
-        sug.setToolTip("Seuil de départ : 1/2000 de la surface du MNT (au moins 50 cellules), à ajuster")
+        sug = QPushButton(_t("Suggérer"))
+        sug.setToolTip(_t("Seuil de départ : 1/2000 de la surface du MNT (au moins 50 cellules), à ajuster"))
         sug.clicked.connect(self.suggest)
         h.addWidget(self.thr, 1)
         h.addWidget(sug)
         w = QWidget()
         w.setLayout(h)
-        self.row("Seuil d'accumulation du réseau", w)
+        self.row(_t("Seuil d'accumulation du réseau"), w)
         self.full(self.cells)
         self.thr.valueChanged.connect(self.update_cells)
         self.fill.currentIndexChanged.connect(lambda i: self.depth.setEnabled(self.fill.currentData() == "fill_depth"))
@@ -342,7 +328,7 @@ class HydroSettings(Form):
     def update_cells(self):
         ca = self.cell_area()
         if ca:
-            self.cells.setText("= {:,.0f} cellules du MNT actif".format(self.thr.value() * 1e6 / ca).replace(",", " "))
+            self.cells.setText(_t("= {:,.0f} cellules du MNT actif").format(self.thr.value() * 1e6 / ca).replace(",", " "))
         else:
             self.cells.setText("")
 
@@ -361,25 +347,25 @@ class HydroSettings(Form):
 
 
 class HydrologyPage(Page):
-    key, caption, module = "hydro", "Analyse hydrologique", "hydrologie"
+    key, caption, module = "hydro", _t("Analyse hydrologique"), "hydrologie"
 
     def build(self):
         self.settings = HydroSettings(self.dock)
         self.lay.addWidget(self.settings)
-        self.prods = ChecksGroup("Produits", [
-            ("filled", "MNT corrigé", True, ""), ("depressions", "Dépressions détectées", True, ""),
-            ("directions", "Directions d'écoulement (D8)", True, ""),
-            ("accumulation", "Accumulation des écoulements", True, ""),
-            ("flow_length", "Longueurs d'écoulement", True, ""),
-            ("convergence", "Zones de convergence", True, ""),
-            ("concentration", "Zones de concentration", True, ""),
-            ("streams", "Réseau (Strahler, Shreve)", True, ""), ("confluences", "Confluences", True, ""),
+        self.prods = ChecksGroup(_t("Produits"), [
+            ("filled", _t("MNT corrigé"), True, ""), ("depressions", _t("Dépressions détectées"), True, ""),
+            ("directions", _t("Directions d'écoulement (D8)"), True, ""),
+            ("accumulation", _t("Accumulation des écoulements"), True, ""),
+            ("flow_length", _t("Longueurs d'écoulement"), True, ""),
+            ("convergence", _t("Zones de convergence"), True, ""),
+            ("concentration", _t("Zones de concentration"), True, ""),
+            ("streams", _t("Réseau (Strahler, Shreve)"), True, ""), ("confluences", "Confluences", True, ""),
         ])
         self.lay.addWidget(self.prods)
-        self.run_button("Lancer l'analyse hydrologique", self.run)
-        self.shortcuts("hydrologie", "Moteurs externes (GRASS, SAGA, WhiteboxTools)")
-        self.lay.addWidget(note("Un MNT corrigé par un moteur externe (brèche WhiteboxTools, r.fill.dir) peut "
-                                "être choisi comme MNT actif avec « Aucune correction »."))
+        self.run_button(_t("Lancer l'analyse hydrologique"), self.run)
+        self.shortcuts("hydrologie", _t("Moteurs externes (GRASS, SAGA, WhiteboxTools)"))
+        self.lay.addWidget(note(_t("Un MNT corrigé par un moteur externe (brèche WhiteboxTools, r.fill.dir) peut "
+                                "être choisi comme MNT actif avec « Aucune correction ».")))
 
     def on_dem_changed(self):
         self.settings.suggest()
@@ -390,36 +376,36 @@ class HydrologyPage(Page):
         if not p:
             return
         p.update(self.settings.params(), products=self.prods.selected())
-        self.dock.run_analysis("Analyse hydrologique", hydrology.run, p)
+        self.dock.run_analysis(_t("Analyse hydrologique"), hydrology.run, p)
 
 
 # ==========================================================================
 class MorphometryPage(Page):
-    key, caption, module = "morpho", "Analyse morphométrique", "morphometrie"
+    key, caption, module = "morpho", _t("Analyse morphométrique"), "morphometrie"
 
     def build(self):
         self.idx = ChecksGroup("Indices", [
             ("tpi", "TPI", True, "Topographic Position Index"), ("tri", "TRI", True, "Terrain Ruggedness Index"),
-            ("vrm", "VRM", True, "Vector Ruggedness Measure"), ("rsp", "RSP (fenêtrée)", True, "Position relative"),
+            ("vrm", "VRM", True, "Vector Ruggedness Measure"), ("rsp", _t("RSP (fenêtrée)"), True, _t("Position relative")),
             ("twi", "TWI", True, "Topographic Wetness Index"), ("spi", "SPI", True, "Stream Power Index"),
-            ("ls", "Facteur LS", True, ""), ("hi", "Intégrale hypsométrique locale", True, ""),
-            ("dissection", "Indice de dissection", True, ""), ("units", "Unités morphométriques", True, ""),
+            ("ls", _t("Facteur LS"), True, ""), ("hi", _t("Intégrale hypsométrique locale"), True, ""),
+            ("dissection", _t("Indice de dissection"), True, ""), ("units", _t("Unités morphométriques"), True, ""),
         ])
         self.lay.addWidget(self.idx)
-        f = Form("Paramètres (fenêtres en mètres, converties selon la résolution)")
-        self.zf = f.row("Facteur Z", spin(1.0, 0.0001, 100000, 0.1, 4))
-        self.tpi = f.row("Rayon du TPI", spin(300, 1, 100000, 50, 0, "m"))
-        self.vrm = f.row("Fenêtre du VRM", spin(90, 1, 100000, 30, 0, "m"))
-        self.rsp = f.row("Fenêtre de la RSP", spin(1000, 1, 100000, 100, 0, "m"))
-        self.hi = f.row("Fenêtre de l'intégrale hypsométrique", spin(1000, 1, 100000, 100, 0, "m"))
-        self.dis = f.row("Fenêtre de l'indice de dissection", spin(1000, 1, 100000, 100, 0, "m"))
-        self.lsm = f.row("Exposant m du facteur LS", spin(0.4, 0, 2, 0.1, 2))
-        self.lsn = f.row("Exposant n du facteur LS", spin(1.3, 0, 3, 0.1, 2))
-        self.mt = f.row("tan β minimale (TWI, SPI)", spin(0.001, 1e-6, 1, 0.001, 6))
-        self.flat = f.row("Pente maximale d'un replat", spin(5, 0, 90, 1, 1, "°"), "Weiss (2001) : 5°")
+        f = Form(_t("Paramètres (fenêtres en mètres, converties selon la résolution)"))
+        self.zf = f.row(_t("Facteur Z"), spin(1.0, 0.0001, 100000, 0.1, 4))
+        self.tpi = f.row(_t("Rayon du TPI"), spin(300, 1, 100000, 50, 0, "m"))
+        self.vrm = f.row(_t("Fenêtre du VRM"), spin(90, 1, 100000, 30, 0, "m"))
+        self.rsp = f.row(_t("Fenêtre de la RSP"), spin(1000, 1, 100000, 100, 0, "m"))
+        self.hi = f.row(_t("Fenêtre de l'intégrale hypsométrique"), spin(1000, 1, 100000, 100, 0, "m"))
+        self.dis = f.row(_t("Fenêtre de l'indice de dissection"), spin(1000, 1, 100000, 100, 0, "m"))
+        self.lsm = f.row(_t("Exposant m du facteur LS"), spin(0.4, 0, 2, 0.1, 2))
+        self.lsn = f.row(_t("Exposant n du facteur LS"), spin(1.3, 0, 3, 0.1, 2))
+        self.mt = f.row(_t("tan β minimale (TWI, SPI)"), spin(0.001, 1e-6, 1, 0.001, 6))
+        self.flat = f.row(_t("Pente maximale d'un replat"), spin(5, 0, 90, 1, 1, "°"), _t("Weiss (2001) : 5°"))
         self.lay.addWidget(f)
-        self.lay.addWidget(note("Le routage (TWI, SPI, LS) suit les paramètres de la rubrique « Analyse hydrologique »."))
-        self.run_button("Lancer l'analyse morphométrique", self.run)
+        self.lay.addWidget(note(_t("Le routage (TWI, SPI, LS) suit les paramètres de la rubrique « Analyse hydrologique ».")))
+        self.run_button(_t("Lancer l'analyse morphométrique"), self.run)
 
     def run(self):
         p = self.dock.dem_params()
@@ -430,39 +416,39 @@ class MorphometryPage(Page):
                  vrm_window_m=self.vrm.value(), rsp_window_m=self.rsp.value(), hi_window_m=self.hi.value(),
                  dissection_window_m=self.dis.value(), ls_m=self.lsm.value(), ls_n=self.lsn.value(),
                  min_tan=self.mt.value(), flat_slope_deg=self.flat.value())
-        self.dock.run_analysis("Analyse morphométrique", morphometry_indices.run, p)
+        self.dock.run_analysis(_t("Analyse morphométrique"), morphometry_indices.run, p)
 
 
 # ==========================================================================
 class GeomorphologyPage(Page):
-    key, caption, module = "geomorph", "Analyse géomorphologique", "geomorphologie"
+    key, caption, module = "geomorph", _t("Analyse géomorphologique"), "geomorphologie"
 
     def build(self):
-        self.curv = ChecksGroup("Courbures", [(k, v, True, "") for k, v in GM.CURVATURE_NAMES.items()])
+        self.curv = ChecksGroup(_t("Courbures"), [(k, v, True, "") for k, v in GM.CURVATURE_NAMES.items()])
         self.lay.addWidget(self.curv)
         self.prods = ChecksGroup("Classifications", [
-            ("forms", "Surfaces concaves / planes / convexes", True, ""),
-            ("slope_forms", "Versants concaves, convexes, rectilignes", True, "Profil × plan (Dikau)"),
-            ("wood", "Sommets, crêtes, cols, talwegs, dépressions", True, "Wood (1996)"),
-            ("weiss", "Unités géomorphologiques (10 classes)", True, "Weiss (2001)"),
-            ("position", "Hauts / bas de versant, vallées", True, "Position de versant (Weiss)"),
-            ("ridges", "Crêtes et talwegs", True, ""), ("breaks", "Ruptures de pente", True, ""),
+            ("forms", _t("Surfaces concaves / planes / convexes"), True, ""),
+            ("slope_forms", _t("Versants concaves, convexes, rectilignes"), True, _t("Profil × plan (Dikau)")),
+            ("wood", _t("Sommets, crêtes, cols, talwegs, dépressions"), True, "Wood (1996)"),
+            ("weiss", _t("Unités géomorphologiques (10 classes)"), True, "Weiss (2001)"),
+            ("position", _t("Hauts / bas de versant, vallées"), True, _t("Position de versant (Weiss)")),
+            ("ridges", _t("Crêtes et talwegs"), True, ""), ("breaks", _t("Ruptures de pente"), True, ""),
         ])
         self.lay.addWidget(self.prods)
-        f = Form("Paramètres")
-        self.zf = f.row("Facteur Z", spin(1.0, 0.0001, 100000, 0.1, 4))
-        self.scale = f.row("Échelle d'analyse", spin(0, 0, 100000, 30, 0, "m"),
-                           "0 = dérivées 3 × 3 sans lissage. Sur un MNS, prenez au moins 3 cellules.")
-        self.tm = f.row("Seuil de planéité", combo([("Automatique (écart-type robuste)", "auto"), ("Valeur fixe", "value")]))
-        self.tf = f.row("Facteur du seuil automatique", spin(0.5, 0.01, 10, 0.1, 2))
-        self.tv = f.row("Seuil fixe", spin(0.0001, 0, 1, 0.0001, 6, "1/m"))
-        self.ts = f.row("Rayon TPI petite échelle", spin(300, 1, 100000, 50, 0, "m"))
-        self.tl = f.row("Rayon TPI grande échelle", spin(2000, 1, 100000, 100, 0, "m"))
-        self.fl = f.row("Pente maximale d'un replat / d'une plaine", spin(5, 0, 90, 1, 1, "°"))
-        self.ws = f.row("Tolérance de pente (Wood)", spin(1, 0, 90, 0.5, 1, "°"))
+        f = Form(_t("Paramètres"))
+        self.zf = f.row(_t("Facteur Z"), spin(1.0, 0.0001, 100000, 0.1, 4))
+        self.scale = f.row(_t("Échelle d'analyse"), spin(0, 0, 100000, 30, 0, "m"),
+                           _t("0 = dérivées 3 × 3 sans lissage. Sur un MNS, prenez au moins 3 cellules."))
+        self.tm = f.row(_t("Seuil de planéité"), combo([(_t("Automatique (écart-type robuste)"), "auto"), (_t("Valeur fixe"), "value")]))
+        self.tf = f.row(_t("Facteur du seuil automatique"), spin(0.5, 0.01, 10, 0.1, 2))
+        self.tv = f.row(_t("Seuil fixe"), spin(0.0001, 0, 1, 0.0001, 6, "1/m"))
+        self.ts = f.row(_t("Rayon TPI petite échelle"), spin(300, 1, 100000, 50, 0, "m"))
+        self.tl = f.row(_t("Rayon TPI grande échelle"), spin(2000, 1, 100000, 100, 0, "m"))
+        self.fl = f.row(_t("Pente maximale d'un replat / d'une plaine"), spin(5, 0, 90, 1, 1, "°"))
+        self.ws = f.row(_t("Tolérance de pente (Wood)"), spin(1, 0, 90, 0.5, 1, "°"))
         self.lay.addWidget(f)
-        self.run_button("Lancer l'analyse géomorphologique", self.run)
-        self.shortcuts("geomorphologie", "Moteurs externes")
+        self.run_button(_t("Lancer l'analyse géomorphologique"), self.run)
+        self.shortcuts("geomorphologie", _t("Moteurs externes"))
 
     def run(self):
         p = self.dock.dem_params()
@@ -472,42 +458,42 @@ class GeomorphologyPage(Page):
                  scale_m=self.scale.value() or None, tol_mode=self.tm.currentData(), tol_factor=self.tf.value(),
                  tol_value=self.tv.value(), tpi_small_m=self.ts.value(), tpi_large_m=self.tl.value(),
                  flat_slope_deg=self.fl.value(), wood_slope_tol=self.ws.value())
-        self.dock.run_analysis("Analyse géomorphologique", geomorphology.run, p)
+        self.dock.run_analysis(_t("Analyse géomorphologique"), geomorphology.run, p)
 
 
 # ==========================================================================
 class BasinsPage(Page):
-    key, caption, module = "bassins", "Bassins versants", "bassins"
+    key, caption, module = "bassins", _t("Bassins versants"), "bassins"
 
     def build(self):
-        f = Form("Exutoire")
-        self.mode = f.row("Définition", combo([("Clic sur la carte", "click"), ("Coordonnées X / Y", "xy"),
-                                                ("Couche de points", "layer")]))
-        b = QPushButton("Cliquer l'exutoire sur la carte")
+        f = Form(_t("Exutoire"))
+        self.mode = f.row(_t("Définition"), combo([(_t("Clic sur la carte"), "click"), (_t("Coordonnées X / Y"), "xy"),
+                                                (_t("Couche de points"), "layer")]))
+        b = QPushButton(_t("Cliquer l'exutoire sur la carte"))
         b.clicked.connect(self.pick)
         f.full(b)
         self.x = f.row("X", spin(0, -1e9, 1e9, 10, 3))
         self.y = f.row("Y", spin(0, -1e9, 1e9, 10, 3))
         self.crs = QgsProjectionSelectionWidget()
-        f.row("SCR des coordonnées", self.crs)
+        f.row(_t("SCR des coordonnées"), self.crs)
         self.pts = QgsMapLayerComboBox()
         self.pts.setFilters(_filter("PointLayer"))
-        f.row("Couche d'exutoires", self.pts)
-        self.sel = f.full(check("Entités sélectionnées uniquement", True))
+        f.row(_t("Couche d'exutoires"), self.pts)
+        self.sel = f.full(check(_t("Entités sélectionnées uniquement"), True))
         self.lay.addWidget(f)
-        g = Form("Repositionnement de l'exutoire")
-        self.snap = g.full(check("Repositionner sur la cellule d'accumulation maximale", True))
-        self.rad = g.row("Distance maximale de recherche", spin(150, 0, 100000, 30, 0, "m"),
-                         "L'exutoire initial et l'exutoire corrigé sont tous deux affichés")
-        self.onnet = g.full(check("Limiter la recherche au réseau hydrographique", True))
+        g = Form(_t("Repositionnement de l'exutoire"))
+        self.snap = g.full(check(_t("Repositionner sur la cellule d'accumulation maximale"), True))
+        self.rad = g.row(_t("Distance maximale de recherche"), spin(150, 0, 100000, 30, 0, "m"),
+                         _t("L'exutoire initial et l'exutoire corrigé sont tous deux affichés"))
+        self.onnet = g.full(check(_t("Limiter la recherche au réseau hydrographique"), True))
         self.lay.addWidget(g)
-        self.lay.addWidget(note("Prétraitement, routage et seuil du réseau : rubrique « Analyse hydrologique »."))
-        self.run_button("Délimiter le bassin versant", self.run_outlet)
-        a = Form("Délimitation automatique sans exutoire")
-        self.amin = a.row("Superficie minimale des bassins", spin(5, 0.0001, 1e7, 1, 4, "km²"))
-        self.edge = a.full(check("Exclure les bassins qui touchent le bord du MNT", False))
+        self.lay.addWidget(note(_t("Prétraitement, routage et seuil du réseau : rubrique « Analyse hydrologique ».")))
+        self.run_button(_t("Délimiter le bassin versant"), self.run_outlet)
+        a = Form(_t("Délimitation automatique sans exutoire"))
+        self.amin = a.row(_t("Superficie minimale des bassins"), spin(5, 0.0001, 1e7, 1, 4, "km²"))
+        self.edge = a.full(check(_t("Exclure les bassins qui touchent le bord du MNT"), False))
         self.lay.addWidget(a)
-        self.run_button("Détecter les exutoires et délimiter les bassins", self.run_auto)
+        self.run_button(_t("Détecter les exutoires et délimiter les bassins"), self.run_auto)
 
     def on_dem_changed(self):
         lyr = self.dock.dem_layer()
@@ -522,14 +508,14 @@ class BasinsPage(Page):
         self.crs.setCrs(self.dock.iface.mapCanvas().mapSettings().destinationCrs())
         self.x.setValue(pt.x())
         self.y.setValue(pt.y())
-        self.dock.log("Exutoire saisi : {:.2f}, {:.2f} ({})".format(pt.x(), pt.y(), self.crs.crs().authid()))
+        self.dock.log(_t("Exutoire saisi : {:.2f}, {:.2f} ({})").format(pt.x(), pt.y(), self.crs.crs().authid()))
 
     def outlets(self, dem_crs):
         mode = self.mode.currentData()
         if mode in ("click", "xy"):
             tr = QgsCoordinateTransform(self.crs.crs(), dem_crs, QgsProject.instance())
             p = tr.transform(QgsPointXY(self.x.value(), self.y.value()))
-            return [(p.x(), p.y(), "Exutoire")]
+            return [(p.x(), p.y(), _t("Exutoire"))]
         lyr = self.pts.currentLayer()
         if lyr is None:
             return []
@@ -541,7 +527,7 @@ class BasinsPage(Page):
             if g is None or g.isEmpty():
                 continue
             p = tr.transform(g.centroid().asPoint())
-            out.append((p.x(), p.y(), "Exutoire {}".format(f.id())))
+            out.append((p.x(), p.y(), _t("Exutoire {}").format(f.id())))
         return out
 
     def run_outlet(self):
@@ -551,12 +537,12 @@ class BasinsPage(Page):
         lyr = self.dock.dem_layer()
         outs = self.outlets(lyr.crs())
         if not outs:
-            self.dock.warn("Aucun exutoire défini.")
+            self.dock.warn(_t("Aucun exutoire défini."))
             return
         p.update(self.dock.pages["hydro"].settings.params())
         p.update(outlets=outs, snap=self.snap.isChecked(), snap_radius_m=self.rad.value(),
                  snap_to_stream=self.onnet.isChecked())
-        self.dock.run_analysis("Délimitation du bassin versant", basins.run_outlets, p)
+        self.dock.run_analysis(_t("Délimitation du bassin versant"), basins.run_outlets, p)
 
     def run_auto(self):
         p = self.dock.dem_params()
@@ -564,34 +550,34 @@ class BasinsPage(Page):
             return
         p.update(self.dock.pages["hydro"].settings.params())
         p.update(min_area_km2=self.amin.value(), exclude_edge=self.edge.isChecked())
-        self.dock.run_analysis("Délimitation automatique", basins.run_auto, p)
+        self.dock.run_analysis(_t("Délimitation automatique"), basins.run_auto, p)
 
 
 # ==========================================================================
 class SubBasinsPage(Page):
-    key, caption, module = "sous_bassins", "Sous-bassins versants", "sous_bassins"
+    key, caption, module = "sous_bassins", _t("Sous-bassins versants"), "sous_bassins"
 
     def build(self):
-        self.state = note("Aucun bassin délimité dans la session.")
+        self.state = note(_t("Aucun bassin délimité dans la session."))
         self.lay.addWidget(self.state)
-        f = Form("Découpage")
-        self.bid = f.row("Bassin à découper (identifiant)", ispin(1, 1, 100000))
-        self.method = f.row("Méthode", combo([(v, k) for k, v in basins.SUB_METHODS.items()]))
-        self.smin = f.row("Ordre de Strahler minimal", ispin(2, 1, 20))
-        self.amin = f.row("Superficie minimale des sous-bassins", spin(1.0, 0.0001, 1e6, 0.5, 4, "km²"))
-        self.thr = f.row("Seuil d'accumulation du découpage", spin(1.0, 0.0001, 1e6, 0.5, 4, "km²"))
-        self.rad = f.row("Rayon de recalage des points", spin(150, 0, 100000, 30, 0, "m"))
+        f = Form(_t("Découpage"))
+        self.bid = f.row(_t("Bassin à découper (identifiant)"), ispin(1, 1, 100000))
+        self.method = f.row(_t("Méthode"), combo([(v, k) for k, v in basins.SUB_METHODS.items()]))
+        self.smin = f.row(_t("Ordre de Strahler minimal"), ispin(2, 1, 20))
+        self.amin = f.row(_t("Superficie minimale des sous-bassins"), spin(1.0, 0.0001, 1e6, 0.5, 4, "km²"))
+        self.thr = f.row(_t("Seuil d'accumulation du découpage"), spin(1.0, 0.0001, 1e6, 0.5, 4, "km²"))
+        self.rad = f.row(_t("Rayon de recalage des points"), spin(150, 0, 100000, 30, 0, "m"))
         self.lay.addWidget(f)
-        g = Form("Points de contrôle (méthode « points »)")
+        g = Form(_t("Points de contrôle (méthode « points »)"))
         self.plist = QListWidget()
         self.plist.setMaximumHeight(90)
         g.full(self.plist)
         h = QHBoxLayout()
-        b1 = QPushButton("Ajouter par clic")
+        b1 = QPushButton(_t("Ajouter par clic"))
         b1.clicked.connect(lambda: self.dock.pick_point(self.add_point))
-        b2 = QPushButton("Depuis la couche")
+        b2 = QPushButton(_t("Depuis la couche"))
         b2.clicked.connect(self.from_layer)
-        b3 = QPushButton("Effacer")
+        b3 = QPushButton(_t("Effacer"))
         b3.clicked.connect(self.plist.clear)
         for b in (b1, b2, b3):
             h.addWidget(b)
@@ -600,16 +586,16 @@ class SubBasinsPage(Page):
         g.full(w)
         self.pts = QgsMapLayerComboBox()
         self.pts.setFilters(_filter("PointLayer"))
-        g.row("Couche de points", self.pts)
+        g.row(_t("Couche de points"), self.pts)
         self.lay.addWidget(g)
-        self.run_button("Découper en sous-bassins", self.run)
+        self.run_button(_t("Découper en sous-bassins"), self.run)
 
     def refresh(self):
         super().refresh()
         lb = self.dock.ctx.last_basin
         if lb:
-            txt = ", ".join("n° {} ({:.2f} km²)".format(r["id"], r["aire_km2"]) for r in lb["rows"][:8])
-            self.state.setText("Bassin(s) disponible(s) : {}{}".format(txt, "…" if len(lb["rows"]) > 8 else ""))
+            txt = ", ".join(_t("n° {} ({:.2f} km²)").format(r["id"], r["aire_km2"]) for r in lb["rows"][:8])
+            self.state.setText(_t("Bassin(s) disponible(s) : {}{}").format(txt, "…" if len(lb["rows"]) > 8 else ""))
             self.bid.setMaximum(max(lb["ids"]))
 
     def add_point(self, pt):
@@ -638,40 +624,40 @@ class SubBasinsPage(Page):
 
     def run(self):
         if self.dock.ctx.last_basin is None:
-            self.dock.warn("Délimitez d'abord un bassin versant.")
+            self.dock.warn(_t("Délimitez d'abord un bassin versant."))
             return
         pts = [self.plist.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.plist.count())]
         p = {"method": self.method.currentData(), "basin_id": self.bid.value(), "strahler_min": self.smin.value(),
              "min_area_km2": self.amin.value(), "threshold_km2": self.thr.value(), "points": pts,
              "snap_radius_m": self.rad.value()}
         if p["method"] == "points" and not pts:
-            self.dock.warn("Ajoutez au moins un point de contrôle.")
+            self.dock.warn(_t("Ajoutez au moins un point de contrôle."))
             return
-        self.dock.run_analysis("Découpage en sous-bassins", basins.run_subbasins, p)
+        self.dock.run_analysis(_t("Découpage en sous-bassins"), basins.run_subbasins, p)
 
 
 # ==========================================================================
 class ProfilesPage(Page):
-    key, caption, module = "profils", "Profils topographiques", "profils"
+    key, caption, module = "profils", _t("Profils topographiques"), "profils"
 
     def build(self):
-        f = Form("Tracés")
-        self.kind = f.row("Type de profil", combo([(v, k) for k, v in profiles.KINDS.items()]))
+        f = Form(_t("Tracés"))
+        self.kind = f.row(_t("Type de profil"), combo([(v, k) for k, v in profiles.KINDS.items()]))
         self.plist = QListWidget()
         self.plist.setMaximumHeight(110)
         f.full(self.plist)
         grid = QGridLayout()
-        b = QPushButton("Tracer sur la carte")
-        b.setToolTip("Clic gauche : sommets ; clic droit : terminer le profil")
+        b = QPushButton(_t("Tracer sur la carte"))
+        b.setToolTip(_t("Clic gauche : sommets ; clic droit : terminer le profil"))
         b.clicked.connect(lambda: self.dock.draw_line(self.add_line))
         grid.addWidget(b, 0, 0)
-        b = QPushButton("Lignes d'une couche")
+        b = QPushButton(_t("Lignes d'une couche"))
         b.clicked.connect(self.from_layer)
         grid.addWidget(b, 0, 1)
-        b = QPushButton("Cours d'eau principal du bassin")
+        b = QPushButton(_t("Cours d'eau principal du bassin"))
         b.clicked.connect(self.main_channel)
         grid.addWidget(b, 1, 0)
-        b = QPushButton("Effacer la liste")
+        b = QPushButton(_t("Effacer la liste"))
         b.clicked.connect(self.plist.clear)
         grid.addWidget(b, 1, 1)
         w = QWidget()
@@ -679,19 +665,19 @@ class ProfilesPage(Page):
         f.full(w)
         self.lines = QgsMapLayerComboBox()
         self.lines.setFilters(_filter("LineLayer"))
-        f.row("Couche de lignes", self.lines)
+        f.row(_t("Couche de lignes"), self.lines)
         self.lay.addWidget(f)
-        g = Form("Paramètres")
-        self.step = g.row("Pas d'échantillonnage", spin(0, 0, 100000, 5, 2, "m"), "0 = résolution du MNT")
-        self.smooth = g.row("Lissage (moyenne mobile)", ispin(5, 1, 101, "points"))
+        g = Form(_t("Paramètres"))
+        self.step = g.row(_t("Pas d'échantillonnage"), spin(0, 0, 100000, 5, 2, "m"), _t("0 = résolution du MNT"))
+        self.smooth = g.row(_t("Lissage (moyenne mobile)"), ispin(5, 1, 101, "points"))
         self.lay.addWidget(g)
-        self.run_button("Calculer et afficher les profils", self.run)
-        b = QPushButton("Ouvrir la fenêtre de comparaison des profils")
+        self.run_button(_t("Calculer et afficher les profils"), self.run)
+        b = QPushButton(_t("Ouvrir la fenêtre de comparaison des profils"))
         b.clicked.connect(self.dock.open_profile_dialog)
         self.lay.addWidget(b)
 
     def _add(self, name, xs, ys):
-        it = QListWidgetItem("{} ({} sommets)".format(name, len(xs)))
+        it = QListWidgetItem(_t("{} ({} sommets)").format(name, len(xs)))
         it.setData(Qt.ItemDataRole.UserRole, {"name": name, "xs": list(xs), "ys": list(ys)})
         self.plist.addItem(it)
 
@@ -702,7 +688,7 @@ class ProfilesPage(Page):
         tr = QgsCoordinateTransform(self.dock.iface.mapCanvas().mapSettings().destinationCrs(), dem.crs(),
                                     QgsProject.instance())
         tp = [tr.transform(p) for p in pts]
-        self._add("Profil {}".format(self.plist.count() + 1), [p.x() for p in tp], [p.y() for p in tp])
+        self._add(_t("Profil {}").format(self.plist.count() + 1), [p.x() for p in tp], [p.y() for p in tp])
 
     def from_layer(self):
         lyr, dem = self.lines.currentLayer(), self.dock.dem_layer()
@@ -724,14 +710,14 @@ class ProfilesPage(Page):
         lb = self.dock.ctx.last_basin
         st = self.dock.ctx.hydro
         if not lb or st is None:
-            self.dock.warn("Délimitez d'abord un bassin versant.")
+            self.dock.warn(_t("Délimitez d'abord un bassin versant."))
             return
         g = st.grid
         for i, path in sorted(lb["paths"].items())[:5]:
             import numpy as np
             cells = np.array(path)
             xs, ys = g.rc_to_xy(cells // g.ncols, cells % g.ncols)
-            self._add("Cours d'eau principal, bassin {}".format(i), xs, ys)
+            self._add(_t("Cours d'eau principal, bassin {}").format(i), xs, ys)
         self.kind.setCurrentIndex(list(profiles.KINDS).index("longitudinal"))
 
     def run(self):
@@ -740,42 +726,42 @@ class ProfilesPage(Page):
             return
         lines = [self.plist.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.plist.count())]
         if not lines:
-            self.dock.warn("Ajoutez au moins un tracé de profil.")
+            self.dock.warn(_t("Ajoutez au moins un tracé de profil."))
             return
         p.update(lines=lines, kind=self.kind.currentData(), step_m=self.step.value() or None,
                  smooth_n=self.smooth.value())
-        self.dock.run_analysis("Profils", profiles.run, p, after=lambda r: self.dock.open_profile_dialog())
+        self.dock.run_analysis(_t("Profils"), profiles.run, p, after=lambda r: self.dock.open_profile_dialog())
 
 
 # ==========================================================================
 class CartographyPage(Page):
-    key, caption = "carto", "Cartographie automatique"
+    key, caption = "carto", _t("Cartographie automatique")
 
     def build(self):
-        self.lay.addWidget(note("Cartes A4 avec titre, légende, échelle, nord, SCR, sources, résolution, méthode, "
-                                "date et unités. Les cartes grisées attendent l'exécution du module indiqué."))
+        self.lay.addWidget(note(_t("Cartes A4 avec titre, légende, échelle, nord, SCR, sources, résolution, méthode, "
+                                "date et unités. Les cartes grisées attendent l'exécution du module indiqué.")))
         self.list = QListWidget()
         self.list.setMinimumHeight(260)
         self.lay.addWidget(self.list)
         h = QHBoxLayout()
-        for text, state in (("Tout sélectionner", True), ("Aucune", False)):
+        for text, state in ((_t("Tout sélectionner"), True), (_t("Aucune"), False)):
             b = QPushButton(text)
             b.clicked.connect(lambda checked=False, s=state: self.check_all(s))
             h.addWidget(b)
-        b = QPushButton("Actualiser")
+        b = QPushButton(_t("Actualiser"))
         b.clicked.connect(self.refresh)
         h.addWidget(b)
         self.lay.addLayout(h)
         f = Form("Options")
         self.fmt = f.row("Format", combo([("PDF", "pdf"), ("PNG", "png"), ("SVG", "svg")]))
-        self.atlas = f.full(check("Atlas : toutes les cartes dans un seul PDF", False))
-        self.register = f.full(check("Ajouter les mises en page au projet (modifiables)", True))
-        self.clip = f.full(check("Limiter les cartes à l'emprise du bassin versant", False))
-        self.field = f.row("Paramètre de la carte de répartition", combo(
+        self.atlas = f.full(check(_t("Atlas : toutes les cartes dans un seul PDF"), False))
+        self.register = f.full(check(_t("Ajouter les mises en page au projet (modifiables)"), True))
+        self.clip = f.full(check(_t("Limiter les cartes à l'emprise du bassin versant"), False))
+        self.field = f.row(_t("Paramètre de la carte de répartition"), combo(
             [(lab, k) for k, lab, unit, nature, _ in MORPHO_FIELDS if k not in ("id", "exutoire_x", "exutoire_y")]))
-        self.dpi = f.row("Résolution", ispin(200, 72, 600, "dpi"))
+        self.dpi = f.row(_t("Résolution"), ispin(200, 72, 600, "dpi"))
         self.lay.addWidget(f)
-        self.run_button("Générer les cartes", self.generate)
+        self.run_button(_t("Générer les cartes"), self.generate)
 
     def check_all(self, state):
         for i in range(self.list.count()):
@@ -801,7 +787,7 @@ class CartographyPage(Page):
         keys = [self.list.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.list.count())
                 if self.list.item(i).checkState() == Qt.CheckState.Checked]
         if not keys:
-            self.dock.warn("Cochez au moins une carte disponible.")
+            self.dock.warn(_t("Cochez au moins une carte disponible."))
             return
         self.dock.generate_maps(keys, self.fmt.currentData(), self.atlas.isChecked(), self.register.isChecked(),
                                 self.clip.isChecked(), self.field.currentData(), self.dpi.value())
@@ -809,7 +795,7 @@ class CartographyPage(Page):
 
 # ==========================================================================
 class StatisticsPage(Page):
-    key, caption = "stats", "Statistiques"
+    key, caption = "stats", _t("Statistiques")
 
     def build(self):
         self.res = QComboBox()
@@ -822,16 +808,16 @@ class StatisticsPage(Page):
         self.res.currentIndexChanged.connect(self.fill_tables)
         self.tab.currentIndexChanged.connect(self.show_table)
         grid = QGridLayout()
-        for i, (text, key) in enumerate((("Exporter TXT", "txt"), ("Exporter CSV", "csv"), ("Exporter Excel", "xlsx"),
-                                          ("Fiche PDF", "pdf"))):
+        for i, (text, key) in enumerate(((_t("Exporter TXT"), "txt"), (_t("Exporter CSV"), "csv"), (_t("Exporter Excel"), "xlsx"),
+                                          (_t("Fiche PDF"), "pdf"))):
             b = QPushButton(text)
             b.clicked.connect(lambda checked=False, k=key: self.export(k))
             grid.addWidget(b, 0, i)
         self.lay.addLayout(grid)
-        b = QPushButton("Comparer tous les bassins et sous-bassins de la session")
+        b = QPushButton(_t("Comparer tous les bassins et sous-bassins de la session"))
         b.clicked.connect(self.compare)
         self.lay.addWidget(b)
-        b = QPushButton("Exporter toutes les statistiques de la session (TXT, CSV, Excel)")
+        b = QPushButton(_t("Exporter toutes les statistiques de la session (TXT, CSV, Excel)"))
         b.clicked.connect(self.export_all_stats)
         self.lay.addWidget(b)
         self.extra = []
@@ -843,7 +829,7 @@ class StatisticsPage(Page):
         for r in self.dock.registry.all():
             self.res.addItem("{} - {} ({})".format(r.module_title, r.title, r.created.strftime("%H:%M:%S")), r)
         for t in self.extra:
-            self.res.addItem("Comparaison - {}".format(t.title), t)
+            self.res.addItem(_t("Comparaison - {}").format(t.title), t)
         self.res.blockSignals(False)
         self.res.setCurrentIndex(cur if 0 <= cur < self.res.count() else self.res.count() - 1)
         self.fill_tables()
@@ -859,7 +845,7 @@ class StatisticsPage(Page):
             from ..engines.results import Table
             out = []
             if r.summary:
-                out.append(Table("Résumé des résultats", ["Indicateur", "Valeur", "Unité"], [list(s) for s in r.summary]))
+                out.append(Table(_t("Résumé des résultats"), [_t("Indicateur"), _t("Valeur"), _t("Unité")], [list(s) for s in r.summary]))
             return out + list(r.tables)
         return [r]
 
@@ -880,7 +866,7 @@ class StatisticsPage(Page):
         r = self.current()
         if r is None:
             return
-        folder = QFileDialog.getExistingDirectory(self, "Dossier de destination",
+        folder = QFileDialog.getExistingDirectory(self, _t("Dossier de destination"),
                                                   os.path.join(self.dock.ctx.workspace, "09_Statistiques"))
         if not folder:
             return
@@ -904,18 +890,18 @@ class StatisticsPage(Page):
                     d["_source"] = "{} ({})".format(r.title, r.created.strftime("%H:%M:%S"))
                     rows.append(d)
         if not rows:
-            self.dock.warn("Aucun bassin ni sous-bassin dans la session.")
+            self.dock.warn(_t("Aucun bassin ni sous-bassin dans la session."))
             return
         from ..core.morphometry import FIELD_LABELS
         keys = ["_source", "id"] + basins.SUMMARY_KEYS
-        fields = [("_source", "Analyse", "")] + [(k, FIELD_LABELS[k][0], FIELD_LABELS[k][1]) for k in keys[1:]]
-        t = ST.compare_zones("Comparaison des bassins et sous-bassins", rows, fields)
+        fields = [("_source", _t("Analyse"), "")] + [(k, FIELD_LABELS[k][0], FIELD_LABELS[k][1]) for k in keys[1:]]
+        t = ST.compare_zones(_t("Comparaison des bassins et sous-bassins"), rows, fields)
         self.extra.append(t)
         self.refresh()
         self.res.setCurrentIndex(self.res.count() - 1)
 
     def export_all_stats(self):
-        folder = QFileDialog.getExistingDirectory(self, "Dossier de destination", self.dock.ctx.workspace)
+        folder = QFileDialog.getExistingDirectory(self, _t("Dossier de destination"), self.dock.ctx.workspace)
         if not folder:
             return
         files = []
@@ -926,35 +912,35 @@ class StatisticsPage(Page):
 
 # ==========================================================================
 class SettingsPage(Page):
-    key, caption = "settings", "Paramètres"
+    key, caption = "settings", _t("Paramètres")
 
     def build(self):
         s = self.dock.settings
-        f = Form("Espace de travail")
+        f = Form(_t("Espace de travail"))
         self.ws = QgsFileWidget()
         self.ws.setStorageMode(QgsFileWidget.StorageMode.GetDirectory)
         self.ws.setFilePath(s["workspace"])
-        f.row("Répertoire de sortie", self.ws, "Les résultats y sont rangés par module (01_Topographie, …)")
+        f.row(_t("Répertoire de sortie"), self.ws, _t("Les résultats y sont rangés par module (01_Topographie, …)"))
         self.lay.addWidget(f)
-        g = Form("Exportations")
-        self.sep = g.row("Séparateur CSV", combo([("Point-virgule ( ; )", ";"), ("Virgule ( , )", ","), ("Tabulation", "\t")]))
-        self.dec = g.row("Séparateur décimal", combo([("Virgule", ","), ("Point", ".")]))
-        self.prec = g.row("Chiffres significatifs (TXT)", ispin(4, 1, 12))
-        self.src = g.row("Sources des données (cartes)", QLineEdit(s.get("source", "")),
-                         "Vide = nom du fichier MNT. Exemple : Copernicus DEM GLO-30, ESA")
-        self.auth = g.row("Réalisation (cartes)", QLineEdit(s.get("author", "")),
-                          "Vide = TGS - TerraGeo Science (Allaye GUINDO)")
+        g = Form(_t("Exportations"))
+        self.sep = g.row(_t("Séparateur CSV"), combo([(_t("Point-virgule ( ; )"), ";"), (_t("Virgule ( , )"), ","), (_t("Tabulation"), "\t")]))
+        self.dec = g.row(_t("Séparateur décimal"), combo([(_t("Virgule"), ","), ("Point", ".")]))
+        self.prec = g.row(_t("Chiffres significatifs (TXT)"), ispin(4, 1, 12))
+        self.src = g.row(_t("Sources des données (cartes)"), QLineEdit(s.get("source", "")),
+                         _t("Vide = nom du fichier MNT. Exemple : Copernicus DEM GLO-30, ESA"))
+        self.auth = g.row(_t("Réalisation (cartes)"), QLineEdit(s.get("author", "")),
+                          _t("Vide = TGS - TerraGeo Science (Allaye GUINDO)"))
         self.lay.addWidget(g)
         for w, key in ((self.sep, "csv_separator"), (self.dec, "decimal")):
             i = w.findData(s.get(key))
             if i >= 0:
                 w.setCurrentIndex(i)
         self.prec.setValue(int(s.get("precision", 4)))
-        b = QPushButton("Enregistrer les paramètres")
+        b = QPushButton(_t("Enregistrer les paramètres"))
         b.clicked.connect(self.save)
         self.lay.addWidget(b)
-        b = QPushButton("Vider le cache de calcul de la session")
-        b.setToolTip("Libère la mémoire des directions d'écoulement et du dernier bassin")
+        b = QPushButton(_t("Vider le cache de calcul de la session"))
+        b.setToolTip(_t("Libère la mémoire des directions d'écoulement et du dernier bassin"))
         b.clicked.connect(self.clear_cache)
         self.lay.addWidget(b)
 
@@ -964,14 +950,15 @@ class SettingsPage(Page):
                  decimal=self.dec.currentData(), precision=self.prec.value(), source=self.src.text().strip(),
                  author=self.auth.text().strip())
         self.dock.apply_settings()
-        self.dock.log("Paramètres enregistrés.")
+        self.dock.log(_t("Paramètres enregistrés."))
 
     def clear_cache(self):
         self.dock.ctx.clear()
-        self.dock.log("Cache de calcul vidé.")
+        self.dock.log(_t("Cache de calcul vidé."))
 
 
 from .acquisition_page import AcquisitionPage  # noqa: E402 - dépend de Page défini plus haut
+from .home_page import HomePage  # noqa: E402 - idem
 
-PAGES = [DashboardPage, AcquisitionPage, DemPage, TopographyPage, MorphometryPage, GeomorphologyPage, HydrologyPage, BasinsPage,
-         SubBasinsPage, ProfilesPage, CartographyPage, StatisticsPage, SettingsPage]
+PAGES = [HomePage, AcquisitionPage, DemPage, TopographyPage, MorphometryPage, GeomorphologyPage, HydrologyPage,
+         BasinsPage, SubBasinsPage, ProfilesPage, CartographyPage, StatisticsPage, DashboardPage, SettingsPage]

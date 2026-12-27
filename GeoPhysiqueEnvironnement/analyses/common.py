@@ -6,6 +6,7 @@ import tempfile
 
 import numpy as np
 
+from ..i18n import _t
 from ..core import grid as G
 from ..core import hydrology as hy
 from ..engines.results import AnalysisResult, MODULE_DIRS
@@ -64,7 +65,7 @@ def new_result(module, title, grid, zfactor=1.0):
     r = AnalysisResult(module, title, dem_source=grid.source, crs=grid.crs_description(),
                        resolution="{:g} × {:g} m".format(grid.dx, grid.dy))
     if zfactor != 1.0:
-        r.add_param("Facteur Z", zfactor, "")
+        r.add_param(_t("Facteur Z"), zfactor, "")
     return r
 
 
@@ -77,7 +78,7 @@ def check_grid(grid, result=None, require_projected=True):
             if c["niveau"] == "avertissement":
                 result.warnings.append("{} : {}".format(c["controle"], c["message"]))
     if errors and require_projected:
-        raise ValueError("MNT non conforme :\n" + "\n".join("- {} : {}".format(c["controle"], c["message"])
+        raise ValueError(_t("MNT non conforme :\n") + "\n".join("- {} : {}".format(c["controle"], c["message"])
                                                             for c in errors))
     return checks
 
@@ -93,9 +94,9 @@ def ensure_hydro(ctx, grid, p, feedback, progress=(0, 60)):
     thr = p.get("threshold_cells") or suggest_threshold_cells(grid)
     st = ctx.hydro
     if st is not None and st.key == key and st.grid is grid:
-        feedback.info("Réutilisation des directions d'écoulement de la session.")
+        feedback.info(_t("Réutilisation des directions d'écoulement de la session."))
         if st.net.threshold_cells != thr:
-            feedback.info("Nouvelle extraction du réseau (seuil {:g} cellules)…".format(thr))
+            feedback.info(_t("Nouvelle extraction du réseau (seuil {:g} cellules)…").format(thr))
             st.net = hy.extract_streams(st.model, st.acc_d8, thr, feedback)
             st.params["threshold_cells"] = thr
         return st
@@ -103,22 +104,22 @@ def ensure_hydro(ctx, grid, p, feedback, progress=(0, 60)):
     fill = p.get("fill", "fill")
     valid = grid.valid
     if fill == "none":
-        feedback.info("Dépressions conservées (aucune correction).")
+        feedback.info(_t("Dépressions conservées (aucune correction)."))
         filled, sinks = grid.z.copy(), None
     else:
         md = p.get("max_depth") if fill == "fill_depth" else None
-        feedback.info("Comblement des dépressions{}…".format(
-            "" if md is None else " (profondeur max. {} m)".format(md)))
+        feedback.info(_t("Comblement des dépressions{}…").format(
+            "" if md is None else _t(" (profondeur max. {} m)").format(md)))
         sub = G.Feedback(lambda v: feedback.progress(a + (b - a) * 0.5 * v / 100.0),
                          feedback.info, feedback.is_canceled)
         filled, sinks, _ = hy.fill_depressions(grid.z, valid, grid.dx, grid.dy, md, sub)
     feedback.check()
     feedback.progress(a + (b - a) * 0.5)
-    feedback.info("Directions d'écoulement D8 et tri topologique…")
+    feedback.info(_t("Directions d'écoulement D8 et tri topologique…"))
     model = hy.route_d8(filled, valid, grid.dx, grid.dy, sinks, feedback)
     feedback.progress(a + (b - a) * 0.8)
     acc = hy.accumulate_d8(model)
-    feedback.info("Extraction du réseau (seuil {:g} cellules)…".format(thr))
+    feedback.info(_t("Extraction du réseau (seuil {:g} cellules)…").format(thr))
     net = hy.extract_streams(model, acc, thr, feedback)
     feedback.progress(b)
     ctx.hydro = HydroState(key, grid, filled, model, acc, net, dict(p, threshold_cells=thr))

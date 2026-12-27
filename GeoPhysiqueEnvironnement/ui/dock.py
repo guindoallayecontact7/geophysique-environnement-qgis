@@ -13,6 +13,7 @@ from qgis.PyQt.QtWidgets import (
 from qgis.core import Qgis, QgsApplication, QgsProject, QgsRasterLayer, QgsMapLayerProxyModel
 from qgis.gui import QgsMapLayerComboBox, QgsRasterBandComboBox
 
+from ..i18n import _t, LANG
 from ..analyses.common import Context
 from ..engines import statistics as ST, report as R, providers as P
 from ..engines.results import ResultRegistry
@@ -28,7 +29,7 @@ MIN_WIDTH = 760       # en dessous, certaines rubriques défilent horizontalemen
 PREFERRED_WIDTH = 820  # largeur à l'ouverture
 DEFAULT_SETTINGS = {
     "workspace": os.path.join(os.path.expanduser("~"), "GeoPhysique_Environnement"),
-    "csv_separator": ";", "decimal": ",", "precision": 4, "source": "", "author": "",
+    "csv_separator": ";" if LANG == "fr" else ",", "decimal": "," if LANG == "fr" else ".", "precision": 4, "source": "", "author": "",
     "auth_cdse": "", "auth_earthdata": "", "auth_usgs": "",
 }
 
@@ -83,9 +84,9 @@ class MainDock(QDockWidget):
         head.addWidget(QLabel("<b>MNT</b>"))
         self.dem = QgsMapLayerComboBox()
         self.dem.setFilters(_filter("RasterLayer"))
-        self.dem.setToolTip("Modèle numérique de terrain utilisé par toutes les rubriques")
+        self.dem.setToolTip(_t("Modèle numérique de terrain utilisé par toutes les rubriques"))
         head.addWidget(self.dem, 1)
-        head.addWidget(QLabel("Bande"))
+        head.addWidget(QLabel(_t("Bande")))
         self.band = QgsRasterBandComboBox()
         self.band.setMaximumWidth(110)
         head.addWidget(self.band)
@@ -126,14 +127,14 @@ class MainDock(QDockWidget):
         self.progress.setValue(0)
         self.progress.setFormat("%p %")
         pr.addWidget(self.progress, 1)
-        self.cancel_btn = QPushButton("Annuler")
+        self.cancel_btn = QPushButton(_t("Annuler"))
         self.cancel_btn.setEnabled(False)
         self.cancel_btn.clicked.connect(self.cancel)
         pr.addWidget(self.cancel_btn)
         bl.addLayout(pr)
         self.logbox = QTextEdit()
         self.logbox.setReadOnly(True)
-        self.logbox.setPlaceholderText("Journal des traitements")
+        self.logbox.setPlaceholderText(_t("Journal des traitements"))
         bl.addWidget(self.logbox)
         split.addWidget(bottom)
         split.setStretchFactor(0, 5)
@@ -157,7 +158,7 @@ class MainDock(QDockWidget):
             crs = layer.crs()
             geo = crs.isGeographic()
             self.dem_state.setText("{} - {} - {:g} m - {} × {}{}".format(
-                layer.name(), crs.authid() or "SCR inconnu", layer.rasterUnitsPerPixelX(), layer.width(),
+                layer.name(), crs.authid() or _t("SCR inconnu"), layer.rasterUnitsPerPixelX(), layer.width(),
                 layer.height(),
                 " - <span style='color:#b2182b'>SCR géographique : reprojetez (Gestion des MNT)</span>" if geo else ""))
         for p in self.pages.values():
@@ -194,8 +195,8 @@ class MainDock(QDockWidget):
         files = [f for f in files if f]
         if not files:
             return
-        self.log("{} fichier(s) écrit(s) dans {}".format(len(files), os.path.dirname(files[0])))
-        self.iface.messageBar().pushSuccess("TGS", "{} fichier(s) exporté(s) : {}".format(
+        self.log(_t("{} fichier(s) écrit(s) dans {}").format(len(files), os.path.dirname(files[0])))
+        self.iface.messageBar().pushSuccess("TGS", _t("{} fichier(s) exporté(s) : {}").format(
             len(files), os.path.dirname(files[0])))
 
     # ------------------------------------------------------------------ MNT
@@ -205,31 +206,31 @@ class MainDock(QDockWidget):
     def dem_params(self, require_projected=True):
         lyr = self.dem_layer()
         if lyr is None:
-            self.warn("Sélectionnez un MNT (raster) en haut du panneau.")
+            self.warn(_t("Sélectionnez un MNT (raster) en haut du panneau."))
             return None
         if lyr.providerType() != "gdal":
-            self.warn("Le MNT doit être un fichier raster local (fournisseur GDAL).")
+            self.warn(_t("Le MNT doit être un fichier raster local (fournisseur GDAL)."))
             return None
         path = lyr.source().split("|")[0]
         if not os.path.exists(path):
-            self.warn("Fichier MNT introuvable : {}".format(path))
+            self.warn(_t("Fichier MNT introuvable : {}").format(path))
             return None
         if require_projected and lyr.crs().isGeographic():
-            self.warn("Le MNT est en coordonnées géographiques. Reprojetez-le en UTM (rubrique Gestion des MNT).")
+            self.warn(_t("Le MNT est en coordonnées géographiques. Reprojetez-le en UTM (rubrique Gestion des MNT)."))
             return None
         return {"dem_path": path, "band": max(1, self.band.currentBand())}
 
     def add_dem(self, path, name):
         lyr = QgsRasterLayer(path, name, "gdal")
         if not lyr.isValid():
-            self.warn("Raster illisible : {}".format(path))
+            self.warn(_t("Raster illisible : {}").format(path))
             return
         QgsProject.instance().addMapLayer(lyr)
         self.dem.setLayer(lyr)
-        self.log("MNT actif : {}".format(path))
+        self.log(_t("MNT actif : {}").format(path))
 
     def open_dem_file(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Ouvrir un MNT", "", "Rasters (*.tif *.tiff *.vrt *.img *.asc)")
+        path, _ = QFileDialog.getOpenFileName(self, _t("Ouvrir un MNT"), "", "Rasters (*.tif *.tiff *.vrt *.img *.asc)")
         if path:
             self.add_dem(path, os.path.splitext(os.path.basename(path))[0])
 
@@ -247,10 +248,10 @@ class MainDock(QDockWidget):
             self.task = None
             n = len(add_result_layers(result))
             self.registry.add(result)
-            self.log("✔ {} terminée : {} couche(s) ajoutée(s), dossier {}".format(result.title, n, result.folder))
+            self.log(_t("✔ {} terminée : {} couche(s) ajoutée(s), dossier {}").format(result.title, n, result.folder))
             for w in result.warnings:
                 self.log("⚠ " + w)
-            self.iface.messageBar().pushSuccess("TGS", "{} terminée.".format(result.title))
+            self.iface.messageBar().pushSuccess("TGS", _t("{} terminée.").format(result.title))
             if after:
                 after(result)
         self._start(description, fn, params, done)
@@ -264,16 +265,16 @@ class MainDock(QDockWidget):
 
     def _start(self, description, fn, params, done):
         if self.task is not None:
-            self.warn("Un traitement est déjà en cours.")
+            self.warn(_t("Un traitement est déjà en cours."))
             return
 
         def failed(msg, canceled):
             self._busy(False)
             self.task = None
             if canceled:
-                self.log("Traitement annulé.")
+                self.log(_t("Traitement annulé."))
                 return
-            first = msg.strip().splitlines()[0] if msg else "Erreur"
+            first = msg.strip().splitlines()[0] if msg else _t("Erreur")
             self.log("✘ {} : {}".format(description, msg))
             self.iface.messageBar().pushCritical("TGS", "{} : {}".format(description, first))
 
@@ -287,7 +288,7 @@ class MainDock(QDockWidget):
     def cancel(self):
         if self.task is not None:
             self.task.cancel()
-            self.log("Annulation demandée…")
+            self.log(_t("Annulation demandée…"))
 
     # ------------------------------------------------------------------ outils de carte
     def _set_tool(self, tool):
@@ -306,19 +307,19 @@ class MainDock(QDockWidget):
                 self.iface.mapCanvas().setMapTool(self._prev_tool)
         tool.picked.connect(got)
         self._set_tool(tool)
-        self.log("Cliquez sur la carte pour placer le point.")
+        self.log(_t("Cliquez sur la carte pour placer le point."))
 
     def draw_line(self, callback):
         tool = LineTool(self.iface.mapCanvas())
         tool.finished.connect(callback)
         self._set_tool(tool)
-        self.log("Tracez le profil : clic gauche pour chaque sommet, clic droit pour terminer.")
+        self.log(_t("Tracez le profil : clic gauche pour chaque sommet, clic droit pour terminer."))
 
     def launch_algorithm(self, alg_id):
         import processing
         real = P.resolve_algorithm(alg_id)
         if real is None:
-            self.warn("Algorithme « {} » indisponible : activez le fournisseur dans Traitements > Options.".format(alg_id))
+            self.warn(_t("Algorithme « {} » indisponible : activez le fournisseur dans Traitements > Options.").format(alg_id))
             return
         params = {}
         lyr = self.dem_layer()
@@ -328,11 +329,11 @@ class MainDock(QDockWidget):
                 if p.name().upper() in ("INPUT", "ELEVATION", "DEM", "DEM_INPUT"):
                     params[p.name()] = lyr.id()
                     break
-        self.log("Ouverture de l'algorithme : {}".format(real))
+        self.log(_t("Ouverture de l'algorithme : {}").format(real))
         try:
             processing.execAlgorithmDialog(real, params)
         except Exception as exc:  # noqa: BLE001
-            self.warn("Erreur de lancement : {}".format(exc))
+            self.warn(_t("Erreur de lancement : {}").format(exc))
 
     # ------------------------------------------------------------------ résultats
     def show_stats(self, result):
@@ -343,7 +344,7 @@ class MainDock(QDockWidget):
     def _ask_dir(self, sub):
         start = os.path.join(self.ctx.workspace, sub)
         os.makedirs(start, exist_ok=True)
-        return QFileDialog.getExistingDirectory(self, "Dossier de destination", start)
+        return QFileDialog.getExistingDirectory(self, _t("Dossier de destination"), start)
 
     def results_action(self, box, key):
         r = box.result()
@@ -364,7 +365,7 @@ class MainDock(QDockWidget):
                 spec = box.selected_spec()
                 ms = self.map_builder.spec_for_layer(spec, r) if spec else None
                 if ms is None:
-                    self.warn("Couche introuvable dans le projet.")
+                    self.warn(_t("Couche introuvable dans le projet."))
                     return
                 files = self.map_builder.export([ms], os.path.join(self.ctx.workspace, "08_Cartes"), "pdf",
                                                 register=True)
@@ -377,7 +378,7 @@ class MainDock(QDockWidget):
                 ms = self.map_builder.spec_for_layer(spec, r) if spec else None
                 if ms is None:
                     return
-                path, _ = QFileDialog.getSaveFileName(self, "Exporter la carte en PNG",
+                path, _ = QFileDialog.getSaveFileName(self, _t("Exporter la carte en PNG"),
                                                       os.path.join(self.ctx.workspace, "08_Cartes", ms.key + ".png"),
                                                       "PNG (*.png)")
                 if path:
@@ -389,7 +390,7 @@ class MainDock(QDockWidget):
                 spec = box.selected_spec()
                 if spec is None or spec.kind != "raster":
                     spec = next((s for s in r.layers if s.kind == "raster"), None)
-                path, _ = QFileDialog.getSaveFileName(self, "Exporter en GeoTIFF",
+                path, _ = QFileDialog.getSaveFileName(self, _t("Exporter en GeoTIFF"),
                                                       os.path.join(self.ctx.workspace, os.path.basename(spec.path)),
                                                       "GeoTIFF (*.tif)")
                 if path:
@@ -401,7 +402,7 @@ class MainDock(QDockWidget):
                 spec = box.selected_spec()
                 if spec is None or spec.kind != "vector":
                     spec = next((s for s in r.layers if s.kind == "vector"), None)
-                path, _ = QFileDialog.getSaveFileName(self, "Exporter en GeoPackage",
+                path, _ = QFileDialog.getSaveFileName(self, _t("Exporter en GeoPackage"),
                                                       os.path.join(self.ctx.workspace, spec.layer + ".gpkg"),
                                                       "GeoPackage (*.gpkg)")
                 if path:
@@ -421,7 +422,7 @@ class MainDock(QDockWidget):
                     self.done_files(files)
         except Exception as exc:  # noqa: BLE001
             QApplication.restoreOverrideCursor()
-            self.warn("Exportation impossible : {}".format(exc))
+            self.warn(_t("Exportation impossible : {}").format(exc))
 
     def generate_maps(self, keys, fmt, atlas, register, clip, field, dpi):
         specs, missing = [], []
@@ -429,7 +430,7 @@ class MainDock(QDockWidget):
             ms = self.map_builder.spec_for_key(k, clip, field)
             (specs if ms is not None else missing).append(ms if ms is not None else k)
         if missing:
-            self.log("Cartes non produites (données manquantes) : {}".format(", ".join(missing)))
+            self.log(_t("Cartes non produites (données manquantes) : {}").format(", ".join(missing)))
         if not specs:
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -437,7 +438,7 @@ class MainDock(QDockWidget):
             files = self.map_builder.export(specs, os.path.join(self.ctx.workspace, "08_Cartes"), fmt, atlas,
                                             register, dpi=dpi)
         except Exception as exc:  # noqa: BLE001
-            self.warn("Génération des cartes impossible : {}".format(exc))
+            self.warn(_t("Génération des cartes impossible : {}").format(exc))
             return
         finally:
             QApplication.restoreOverrideCursor()
@@ -446,9 +447,9 @@ class MainDock(QDockWidget):
 
     def export_everything(self):
         if not self.registry.all():
-            self.warn("Aucune analyse exécutée dans la session.")
+            self.warn(_t("Aucune analyse exécutée dans la session."))
             return
-        d = QFileDialog.getExistingDirectory(self, "Dossier de l'exportation globale", self.ctx.workspace)
+        d = QFileDialog.getExistingDirectory(self, _t("Dossier de l'exportation globale"), self.ctx.workspace)
         if not d:
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -457,20 +458,20 @@ class MainDock(QDockWidget):
                                      self.pages["dashboard"].maps_too.isChecked(),
                                      lambda v: self.progress.setValue(int(v)))
         except Exception as exc:  # noqa: BLE001
-            self.warn("Exportation globale impossible : {}".format(exc))
+            self.warn(_t("Exportation globale impossible : {}").format(exc))
             return
         finally:
             QApplication.restoreOverrideCursor()
             self.progress.setValue(0)
-        self.log("Exportation globale : {} fichier(s) dans {}".format(len(files), base))
-        self.iface.messageBar().pushSuccess("TGS", "Exportation globale : {}".format(base))
+        self.log(_t("Exportation globale : {} fichier(s) dans {}").format(len(files), base))
+        self.iface.messageBar().pushSuccess("TGS", _t("Exportation globale : {}").format(base))
 
     # ------------------------------------------------------------------ profils
     def open_profile_dialog(self):
         from .profile_dialog import ProfileDialog
         items = self.registry.by_module("profils")
         if not items:
-            self.warn("Calculez d'abord un profil (rubrique Profils topographiques).")
+            self.warn(_t("Calculez d'abord un profil (rubrique Profils topographiques)."))
             return
         if self.profile_dialog is None:
             self.profile_dialog = ProfileDialog(self)

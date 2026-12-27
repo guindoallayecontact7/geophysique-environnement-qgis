@@ -5,6 +5,8 @@ import os
 import numpy as np
 from osgeo import gdal, ogr, osr
 
+from ..i18n import _t
+
 _OGR_TYPES = {int: ogr.OFTInteger64, float: ogr.OFTReal, str: ogr.OFTString}
 
 
@@ -202,7 +204,7 @@ def read_points(path, layer=None, selected_fids=None):
     """Lit les points d'une couche OGR : liste de (x, y, fid)."""
     ds = ogr.Open(path)
     if ds is None:
-        raise IOError("Couche illisible : {}".format(path))
+        raise IOError(_t("Couche illisible : {}").format(path))
     lyr = ds.GetLayerByName(layer) if layer else ds.GetLayer(0)
     out = []
     for f in lyr:
