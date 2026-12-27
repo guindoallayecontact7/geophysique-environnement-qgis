@@ -1,7 +1,7 @@
 [general]
 name=TGS - TerraGeo Science
 description=Click a river, get its watershed: automatic DEM download, basin and sub-basin delineation, 30 morphometric parameters, maps and a PDF report. Terrain, landform and hydrology analysis. English and French.
-version=3.0.0
+version=3.0.1
 author=Allaye GUINDO
 email=guindo.allaye.contact@gmail.com
 qgisMinimumVersion=3.34
@@ -20,6 +20,8 @@ repository=https://github.com/guindoallayecontact7/geophysique-environnement-qgi
 tracker=https://github.com/guindoallayecontact7/geophysique-environnement-qgis/issues
 tags=watershed delineation,basin,river,stream network,report,download,sentinel,landsat,stac,copernicus,srtm,hydrology,dem,terrain,slope,aspect,hillshade,contour,watershed,catchment,morphometry,geomorphology,curvature,twi,strahler,profile
 changelog=
+    3.0.1
+    - Two messages at the top of the panel were still in French in the English interface.
     3.0.0
     - One-click watershed: click a river, TGS downloads the DEM, finds the whole basin, computes its parameters and writes a PDF report.
     - The study area grows by itself until the basin is complete, and TGS warns when a larger river flows nearby.

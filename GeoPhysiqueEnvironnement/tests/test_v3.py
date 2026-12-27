@@ -50,6 +50,24 @@ class CatalogTests(unittest.TestCase):
                     missing.append(n.args[0].value)
         self.assertEqual(missing, [])
 
+    def test_no_french_text_outside_the_catalog(self):
+        """Tout texte français visible passe par _t(...) ou figure dans le catalogue."""
+        french = re.compile(r"[éèêàùçîôÉÀ«»]|\b(les|des|une|pour|avec|dans|aucune?|ajoutez)\b", re.I)
+        bilingual = ("The language will change",)
+        left = []
+        for path in glob.glob(os.path.join(PKG, "**", "*.py"), recursive=True):
+            if os.sep + "tests" + os.sep in path:
+                continue
+            with open(path, encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+            skip = {id(a) for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "_t"
+                    for a in n.args}
+            skip |= {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
+            left += [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)
+                     and id(n) not in skip and " " in n.value.strip() and french.search(n.value)
+                     and n.value not in self.cat and not any(b in n.value for b in bilingual)]
+        self.assertEqual(left, [])
+
     def test_english_has_no_french_accents(self):
         names = ("Köthe", "à")
         for fr, en in self.cat.items():

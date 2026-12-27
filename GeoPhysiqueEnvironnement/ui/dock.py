@@ -154,14 +154,14 @@ class MainDock(QDockWidget):
     def _on_dem(self, layer):
         self.band.setLayer(layer)
         if layer is None:
-            self.dem_state.setText("<span style='color:#b2182b'>Aucun raster dans le projet : ajoutez un MNT.</span>")
+            self.dem_state.setText(_t("Aucun MNT chargé : cliquez sur une rivière depuis l'accueil, ou ajoutez votre MNT au projet."))
         else:
             crs = layer.crs()
             geo = crs.isGeographic()
             self.dem_state.setText("{} - {} - {:g} m - {} × {}{}".format(
-                layer.name(), crs.authid() or _t("SCR inconnu"), layer.rasterUnitsPerPixelX(), layer.width(),
+                html.escape(layer.name()), crs.authid() or _t("SCR inconnu"), layer.rasterUnitsPerPixelX(), layer.width(),
                 layer.height(),
-                " - <span style='color:#b2182b'>SCR géographique : reprojetez (Gestion des MNT)</span>" if geo else ""))
+                " - <span style='color:#b2182b'>{}</span>".format(_t("SCR géographique : reprojetez (Gestion des MNT)")) if geo else ""))
         for p in self.pages.values():
             p.on_dem_changed()
 

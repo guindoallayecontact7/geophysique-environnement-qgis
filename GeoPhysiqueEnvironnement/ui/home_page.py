@@ -42,7 +42,7 @@ class HomePage(Page):
                           "délimite le bassin et ses sous-bassins, calcule 30 paramètres et écrit un rapport PDF."))
         intro.setWordWrap(True)
         self.lay.addWidget(intro)
-        self.run_button(_t("CLIQUER UNE RIVIÈRE SUR LA CARTE"), self.pick)
+        self.run_button(_t("CLIQUER SUR UNE RIVIÈRE"), self.pick)
         b = QPushButton(_t("Essayer avec l'exemple de Wegnia (Mali), sans Internet"))
         b.clicked.connect(self.demo)
         self.dock.run_buttons.append(b)
