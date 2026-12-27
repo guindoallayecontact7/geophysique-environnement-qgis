@@ -5,6 +5,7 @@ import traceback
 from qgis.PyQt.QtCore import pyqtSignal
 from qgis.core import QgsTask
 
+from ..acquisition.http import redact
 from ..i18n import _t
 from ..analyses.common import TaskFeedback
 from ..core.grid import Canceled
@@ -40,7 +41,7 @@ class JobTask(QgsTask):
                           "le MNT (rubrique « Gestion des MNT »)."))
             return False
         except Exception as exc:  # noqa: BLE001 - toute erreur est rapportée à l'utilisateur
-            self.error = "{}\n\n{}".format(exc, traceback.format_exc())
+            self.error = redact("{}\n\n{}".format(exc, traceback.format_exc()))
             return False
 
     def finished(self, ok):

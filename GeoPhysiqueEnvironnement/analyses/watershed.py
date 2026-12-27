@@ -16,7 +16,7 @@ import numpy as np
 from osgeo import gdal, osr
 
 from ..acquisition.catalogs import CATALOGS, SOURCE_BY_ID
-from ..acquisition.http import session
+from ..acquisition.http import redact, session
 from ..acquisition.jobs import utm_epsg
 from ..core import grid as G, hydrology as hy
 from ..i18n import _t
@@ -61,6 +61,8 @@ def bbox_wgs84(bounds, epsg, n=8):
     pts += [(x, y0 + (y1 - y0) * k) for k in t for x in (x0, x1)]
     ll = _transform(epsg, 4326, pts)
     lon, lat = [p[0] for p in ll], [p[1] for p in ll]
+    if max(lon) - min(lon) > 180:
+        raise ValueError(_t("Zone à cheval sur le méridien 180° : utilisez votre propre MNT."))
     return [min(lon), min(lat), max(lon), max(lat)]
 
 
@@ -99,7 +101,7 @@ def fetch_dem(source_id, bounds, epsg, res, folder, fb):
                 failures.append(_t("{} : aucune dalle ici").format(cat.name))
                 continue
             sess = session()
-            urls = ["/vsicurl/" + cat.resolve(s, "data", None, sess)[0] for s in scenes]
+            urls = [cat.resolve(s, "data", None, sess)[0] for s in scenes]
             fb.info(_t("MNT Copernicus {} m : {} dalle(s) par {}…").format(int(res), len(urls), cat.name))
             _warp(urls, path, bounds, epsg, res, fb)
             return path
@@ -107,7 +109,7 @@ def fetch_dem(source_id, bounds, epsg, res, folder, fb):
             raise
         except Exception as exc:  # noqa: BLE001 - on essaie le miroir avant d'abandonner
             fb.check()
-            failures.append("{} : {}".format(cat.name, exc))
+            failures.append("{} : {}".format(cat.name, redact(exc)))
             fb.info("⚠ " + failures[-1])
     raise RuntimeError(_t("Téléchargement du MNT impossible. Vérifiez la connexion Internet, ou utilisez votre "
                           "propre MNT.") + " (" + " ; ".join(failures) + ")")
@@ -115,15 +117,20 @@ def fetch_dem(source_id, bounds, epsg, res, folder, fb):
 
 def _warp(urls, path, bounds, epsg, res, fb):
     options = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "GDAL_HTTP_MAX_RETRY": "4",
-               "GDAL_HTTP_RETRY_DELAY": "2", "GDAL_HTTP_TIMEOUT": "60"}
+               "GDAL_HTTP_RETRY_DELAY": "2", "GDAL_HTTP_TIMEOUT": "60",
+               "CPL_VSIL_CURL_CHUNK_SIZE": "1048576", "CPL_VSIL_CURL_CACHE_SIZE": "268435456"}
     before = {k: gdal.GetConfigOption(k) for k in options}
     tmp = path + ".tmp.tif"
     try:
         for k, v in options.items():
             gdal.SetConfigOption(k, v)
-        ds = gdal.Warp(tmp, urls, format="GTiff", dstSRS="EPSG:{}".format(epsg), outputBounds=tuple(bounds),
+        # GeoTIFF seulement : le contenu d'un serveur ne choisit pas le pilote GDAL
+        tiles = [gdal.OpenEx("/vsicurl/" + u, gdal.OF_RASTER, allowed_drivers=["GTiff"]) for u in urls]
+        if any(t is None for t in tiles):
+            raise RuntimeError(gdal.GetLastErrorMsg() or "gdal.OpenEx")
+        ds = gdal.Warp(tmp, tiles, format="GTiff", dstSRS="EPSG:{}".format(epsg), outputBounds=tuple(bounds),
                        xRes=res, yRes=res, resampleAlg="bilinear", dstNodata=-9999, multithread=True,
-                       outputType=gdal.GDT_Float32, callback=lambda *a: 0 if fb.is_canceled() else 1,
+                       warpMemoryLimit=512, outputType=gdal.GDT_Float32, callback=lambda *a: 0 if fb.is_canceled() else 1,
                        creationOptions=["COMPRESS=DEFLATE", "TILED=YES", "BIGTIFF=IF_SAFER"])
         fb.check()
         if ds is None:
@@ -182,8 +189,11 @@ def locate(ctx, x, y, epsg, radius_m, folder, fill, fb, fetch=fetch_dem):
         if not side:
             complete = True
             break
-        half2, grown = grow(half, side)
-        if not grown or _cells(_bounds(x, y, half2), COARSE_M) > MAX_CELLS:
+        for factor in (2.0, 1.5, 1.25, 1.1):    # pas plus petit quand la limite de cellules approche
+            half2, grown = grow(half, side, factor)
+            if grown and _cells(_bounds(x, y, half2), COARSE_M) <= MAX_CELLS:
+                break
+        else:
             break
         half = half2
         fb.info(_t("Le bassin dépasse la zone : agrandissement et nouveau calcul…"))
@@ -192,8 +202,12 @@ def locate(ctx, x, y, epsg, radius_m, folder, fill, fb, fetch=fetch_dem):
     half = half_from_mask(grid, mask, x, y, MARGIN_M)
     while _cells(_bounds(x, y, half), FINE_M) <= MAX_CELLS:
         fb.check()
-        fine = fetch("cop30", _bounds(x, y, half), epsg, FINE_M, folder, fb)
-        _, mask, _ = trace(ctx, fine, 1, x, y, radius_m, fill, fb)
+        try:
+            fine = fetch("cop30", _bounds(x, y, half), epsg, FINE_M, folder, fb)
+            _, mask, _ = trace(ctx, fine, 1, x, y, radius_m, fill, fb)
+        except (RuntimeError, ValueError, OSError) as exc:
+            fb.info("⚠ " + _t("MNT à 30 m indisponible, calcul conservé à 90 m : {}").format(redact(exc)))
+            return coarse, True
         side = touched_sides(mask)
         if not side:
             return fine, True
@@ -267,4 +281,4 @@ def run_one_click(params, ctx, fb):
     fb.check()
     results.insert(0, topography.run(dict(common, products=["hillshade"]), ctx, sub(92, 100)))
     return {"dem": path, "downloaded": not p["dem_path"], "results": results, "row": row, "outlet": (ox, oy),
-            "bigger": bigger, "complete": complete and not row["touche_bord"]}
+            "bigger": bigger, "crs_wkt": grid.wkt, "complete": complete and not row["touche_bord"]}

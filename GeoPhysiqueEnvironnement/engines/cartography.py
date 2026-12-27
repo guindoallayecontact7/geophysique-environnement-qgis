@@ -9,10 +9,12 @@ Fil principal uniquement.
 """
 import datetime
 import os
+import re
 
+from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QFont, QColor
 from qgis.core import (
-    QgsApplication, QgsLayoutExporter, QgsLayoutItemLabel, QgsLayoutItemLegend, QgsLayoutItemMap,
+    Qgis, QgsApplication, QgsMapLayerLegendUtils, QgsLayoutExporter, QgsLayoutItemLabel, QgsLayoutItemLegend, QgsLayoutItemMap,
     QgsLayoutItemPicture, QgsLayoutItemScaleBar, QgsLayoutPoint, QgsLayoutSize, QgsPrintLayout,
     QgsProject, QgsRectangle, QgsUnitTypes, QgsLayoutItemPage,
 )
@@ -126,6 +128,14 @@ def _text_format(size, bold=False):
     return tf
 
 
+def _hide_band_label(model, node):
+    """Retire « Band 1 (Gray) », premier élément de la légende d'un raster à une bande."""
+    names = [n.data(Qt.ItemDataRole.DisplayRole) for n in model.layerLegendNodes(node)]
+    if len(names) > 1 and re.match(r"Band", str(names[0])):
+        QgsMapLayerLegendUtils.setLegendNodeOrder(node, list(range(1, len(names))))
+        model.refreshLayerLegend(node)
+
+
 def _style_legend(leg):
     try:
         from qgis.core import QgsLegendStyle
@@ -175,7 +185,9 @@ def _add_page(layout, spec, page, project):
     root.removeAllChildren()
     for lyr in spec.legend_layers:
         if lyr is not None:
-            root.addLayer(lyr)
+            node = root.addLayer(lyr)
+            if lyr.type() == Qgis.LayerType.Raster:
+                _hide_band_label(leg.model(), node)
     _style_legend(leg)
     layout.addLayoutItem(leg)
     leg.attemptMove(QgsLayoutPoint(SIDE_X, MAP_Y), page=page)

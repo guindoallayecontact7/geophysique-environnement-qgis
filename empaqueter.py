@@ -19,7 +19,7 @@ def main():
     with zipfile.ZipFile(sortie, "w", zipfile.ZIP_DEFLATED) as zf:
         for chemin in sorted((RACINE / DOSSIER).rglob("*")):
             relatif = chemin.relative_to(RACINE)
-            if chemin.is_dir() or EXCLUS.intersection(relatif.parts) or chemin.suffix == ".pyc":
+            if chemin.is_dir() or EXCLUS.intersection(relatif.parts) or chemin.suffix == ".pyc" or chemin.name.endswith(".aux.xml"):
                 continue
             zf.write(chemin, relatif.as_posix())
     print(sortie)

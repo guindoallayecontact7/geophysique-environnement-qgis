@@ -1,19 +1,33 @@
 [general]
 name=TGS - TerraGeo Science
-description=Analyses topographiques, morphométriques, géomorphologiques et hydrologiques dans QGIS : bassins et sous-bassins versants, profils, cartes et statistiques.
-version=2.2.0
+description=Click a river, get its watershed: automatic DEM download, basin and sub-basin delineation, 30 morphometric parameters, maps and a PDF report. Terrain, landform and hydrology analysis. English and French.
+version=3.0.0
 author=Allaye GUINDO
 email=guindo.allaye.contact@gmail.com
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
 category=Analysis
 icon=icons/plugin.png
-about=Extension QGIS d'Allaye GUINDO pour la géographie physique et l'environnement. À partir d'un MNT projeté, elle calcule pentes, expositions, ombrages, courbes de niveau, classes hypsométriques, courbures, indices TPI, TRI, VRM, TWI, SPI et LS, unités géomorphologiques (Weiss, Wood), comblement des dépressions, directions D8, MFD et D-Infinity, réseau hydrographique (Strahler, Shreve), bassins versants depuis un exutoire ou automatiquement, sous-bassins et paramètres morphométriques. Une rubrique d'acquisition recherche et télécharge sur la zone d'étude des MNT (Copernicus DEM, SRTM, NASADEM, ASTER GDEM, ALOS AW3D30) et des images Landsat 4 à 9, Sentinel-1, 2 et 3 et ALOS PALSAR (Planetary Computer, Earth Search, Copernicus Data Space, ASF, NASA Earthdata, USGS), avec découpe et reprojection automatiques. Elle produit aussi des profils, des cartes mises en page et des statistiques exportables (TXT, CSV, Excel, PDF). Les calculs tournent en tâche de fond avec NumPy et SciPy fournis avec QGIS ; GRASS, SAGA et WhiteboxTools restent accessibles par raccourcis. Les résultats doivent être contrôlés avant interprétation scientifique.
+about=TGS turns one click on a river into a complete watershed study. It downloads the Copernicus 30 m DEM (no account needed), takes every tile required, enlarges the area until the whole basin fits, then delineates the basin and its sub-basins, computes about 30 morphometric parameters and writes a PDF report with maps, formulas and method. An example (Wegnia, Mali) works without Internet.
+    .
+    The other pages cover terrain (slope, aspect, hillshade, contours, hypsometry), curvatures, TPI, TRI, VRM, TWI, SPI and LS indices, landforms (Weiss, Wood), D8, MFD and D-Infinity flow routing, Strahler and Shreve stream orders, topographic profiles, A4 maps, statistics (TXT, CSV, Excel) and the download of DEMs, Landsat, Sentinel and ALOS PALSAR images.
+    .
+    Interface and reports in English and French. Computations run in the background with NumPy and SciPy, both supplied with QGIS. Check the results before any scientific interpretation.
+    .
+    FR - Cliquez sur une rivière : TGS télécharge le MNT Copernicus 30 m, délimite le bassin entier et ses sous-bassins, calcule environ 30 paramètres morphométriques et écrit un rapport PDF avec cartes, formules et méthode. L'interface et les rapports existent en français et en anglais.
 homepage=https://github.com/guindoallayecontact7/geophysique-environnement-qgis
 repository=https://github.com/guindoallayecontact7/geophysique-environnement-qgis
 tracker=https://github.com/guindoallayecontact7/geophysique-environnement-qgis/issues
-tags=download,sentinel,landsat,stac,copernicus,srtm,hydrology,dem,terrain,slope,aspect,hillshade,contour,watershed,catchment,morphometry,geomorphology,curvature,twi,strahler,profile
+tags=watershed delineation,basin,river,stream network,report,download,sentinel,landsat,stac,copernicus,srtm,hydrology,dem,terrain,slope,aspect,hillshade,contour,watershed,catchment,morphometry,geomorphology,curvature,twi,strahler,profile
 changelog=
+    3.0.0
+    - One-click watershed: click a river, TGS downloads the DEM, finds the whole basin, computes its parameters and writes a PDF report.
+    - The study area grows by itself until the basin is complete, and TGS warns when a larger river flows nearby.
+    - Interface, reports and maps in English and French (QGIS language, or your choice on the Home page).
+    - Built-in example (Wegnia, Mali) that works without Internet.
+    - New Home page, narrower panel, clearer legends.
+    - Security: credentials are only sent over HTTPS to the expected servers, and signed links no longer appear in logs.
+    - FR : bassin versant en un clic avec rapport PDF, interface en anglais et en français, exemple intégré, nouvelle page d'accueil.
     2.2.0
     - Nouvelle rubrique « Acquisition de données » : recherche et téléchargement de MNT et d'images satellitaires sur la zone d'étude.
     - Zone d'étude par fichier vectoriel, rectangle dessiné, emprise de la carte ou du MNT, coordonnées GPS ou entités sélectionnées.

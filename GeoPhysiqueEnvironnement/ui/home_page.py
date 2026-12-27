@@ -141,10 +141,12 @@ class HomePage(Page):
                 node = prj.layerTreeRoot().findLayer(added[id(spec)].id()) if id(spec) in added else None
                 if node is not None:
                     node.setItemVisibilityChecked(spec.map_key in VISIBLE)
-            dock.registry.add(r)
             for w in r.warnings:
                 dock.log("⚠ " + w)
         basin = next(r for r in res["results"] if r.module == "bassins")
+        # le bassin en dernier : ses cartes prennent son réseau, pas celui des sous-bassins
+        for r in sorted(res["results"], key=lambda r: r is basin):
+            dock.registry.add(r)
         self._zoom(basin)
         res["pdf"] = None
         if self.want_pdf.isChecked():
@@ -228,9 +230,8 @@ class HomePage(Page):
 
     def _use_bigger(self):
         big = self.last and self.last.get("bigger")
-        lyr = self.dock.dem_layer()
-        if big and lyr is not None:
-            self.start(QgsPointXY(big["x"], big["y"]), lyr.crs())
+        if big:
+            self.start(QgsPointXY(big["x"], big["y"]), QgsCoordinateReferenceSystem.fromWkt(self.last["crs_wkt"]))
 
     def _save_language(self):
         QSettings().setValue(LANGUAGE_SETTING, self.language.currentData())

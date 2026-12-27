@@ -31,6 +31,8 @@ STYLE = ("<style>body{font-family:Arial;font-size:9.5pt;color:#222}"
 
 def _value(row, key):
     v = row.get(key)
+    if isinstance(v, float) and abs(v) >= 1:
+        v = round(v, 1 if abs(v) >= 100 else 2)
     return "-" if v is None else fmt(v)
 
 
@@ -51,10 +53,10 @@ def report_html(basin, row, maps, sub=None):
         p.append("<h2>{}</h2><ul>{}</ul>".format(
             _h(_t("À vérifier")), "".join("<li>{}</li>".format(_h(w)) for w in basin.warnings)))
     for m in maps:
-        p.append('<p><img src="{}" width="640"/></p>'.format(QUrl.fromLocalFile(m).toString()))
-    for title, keys in SECTIONS:
-        p.append("<h2>{}</h2><table><tr><th>{}</th><th>{}</th><th>{}</th><th>{}</th></tr>".format(
-            _h(_t(title)), _h(_t("Paramètre")), _h(_t("Valeur")), _h(_t("Unité")), _h(_t("Formule / méthode"))))
+        p.append('<p><img src="{}" width="980"/></p>'.format(QUrl.fromLocalFile(m).toString()))
+    for i, (title, keys) in enumerate(SECTIONS):
+        p.append("<h2{}>{}</h2><table><tr><th>{}</th><th>{}</th><th>{}</th><th>{}</th></tr>".format(
+            ' style="page-break-before:always"' if i == 0 else "", _h(_t(title)), _h(_t("Paramètre")), _h(_t("Valeur")), _h(_t("Unité")), _h(_t("Formule / méthode"))))
         for k in keys:
             lab, unit, _, formula = FIELD_LABELS[k]
             p.append("<tr><td>{}</td><td align='right'>{}</td><td>{}</td><td>{}</td></tr>".format(
@@ -62,7 +64,7 @@ def report_html(basin, row, maps, sub=None):
         p.append("</table>")
     charts = [c for c in basin.charts if c.lower().endswith(".png") and os.path.exists(c)]
     for c in charts:
-        p.append('<p><img src="{}" width="420"/></p>'.format(QUrl.fromLocalFile(c).toString()))
+        p.append('<p><img src="{}" width="480"/></p>'.format(QUrl.fromLocalFile(c).toString()))
     if sub is not None:
         cols = ("id", "aire_km2", "z_moy", "pente_moy", "kc_gravelius", "dens_drain", "lcp_km")
         p.append("<h2>{}</h2><table><tr>".format(_h(_t("Sous-bassins versants"))))
@@ -82,7 +84,8 @@ def report_html(basin, row, maps, sub=None):
     p.append("</table>")
     p.append("<h2>{}</h2><p>{}</p>".format(_h(_t("Méthode")), _h(basin.method).replace("\n", "<br/>")))
     p.append("<h2>{}</h2><p>{}</p>".format(_h(_t("Limites")), _h(basin.limits).replace("\n", "<br/>")))
-    if "Copernicus" in " ".join(str(v) for _, v, _ in basin.params) or "cop30" in (basin.dem_source or ""):
+    source = " ".join([os.path.basename(basin.dem_source or "")] + [str(v) for _, v, _ in basin.params]).lower()
+    if "copernicus" in source or "cop30" in source or "cop90" in source:
         p.append('<p class="small">{}</p>'.format(_h(COPERNICUS)))
     p.append("</body></html>")
     return "".join(p)

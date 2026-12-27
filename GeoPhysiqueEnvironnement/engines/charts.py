@@ -4,7 +4,7 @@ import os
 
 import numpy as np
 
-from ..i18n import _t
+from ..i18n import _t, LANG
 
 try:
     from matplotlib.figure import Figure
@@ -78,7 +78,7 @@ def hypsometric_curve(h, above, hi, base, title=_t("Courbe hypsométrique"), for
     ax.set_ylim(0, 1)
     ax.set_xlabel(_t("Surface relative a/A"))
     ax.set_ylabel(_t("Hauteur relative h/H"))
-    ax.set_title("{} (HI = {:.3f})".format(title, hi).replace(".", ","))
+    ax.set_title("{} (HI = {:.3f})".format(title, hi).replace(".", "," if LANG == "fr" else "."))
     return _save(fig, base, formats)
 
 

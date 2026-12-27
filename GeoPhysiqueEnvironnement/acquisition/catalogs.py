@@ -92,7 +92,7 @@ class StacCatalog:
         assets = {}
         for k, a in f.get("assets", {}).items():
             href = self.fix_href(a.get("href", ""))
-            if not href.startswith("http"):
+            if not href.startswith("https://"):
                 continue
             assets[k] = {"href": href, "title": a.get("title") or k, "type": a.get("type", ""),
                          "size": a.get("file:size") or 0, "roles": a.get("roles", [])}

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Accès HTTP : requêtes JSON et téléchargements reprenables (fichier .part + en-tête Range)."""
 import os
+import re
 import time
 from urllib.parse import urlparse
 
@@ -8,6 +9,7 @@ from ..i18n import _t
 
 try:
     import requests
+    from urllib3.util import parse_url
 except ImportError:  # requests est fourni avec QGIS ; message clair sinon
     requests = None
 
@@ -22,6 +24,12 @@ class HttpError(Exception):
 
 class IncompleteDownload(HttpError):
     """Fichier coupé avant la fin : le téléchargement est repris."""
+
+
+def redact(text):
+    """Texte d'erreur sans chemin ni paramètres d'URL : un lien signé donne accès aux données."""
+    text = re.sub(r"(https?://[^/\s'\"?]+)[^\s'\")]*", r"\1/…", str(text))
+    return re.sub(r"url: /[^\s)]*", "url: /…", text)
 
 
 def _need():
@@ -40,6 +48,8 @@ def _check(r, url):
     if r.status_code in (401, 403):
         raise HttpError(_t("Accès refusé ({}) par {}. Vérifiez l'identifiant du compte dans « Comptes ».").format(
             r.status_code, urlparse(url).netloc))
+    if 300 <= r.status_code < 400:
+        raise HttpError(_t("Redirection inattendue de {}.").format(urlparse(url).netloc))
     if r.status_code >= 400:
         txt = r.text[:300].replace("\n", " ") if r.text else ""
         raise HttpError(_t("Erreur {} sur {} : {}").format(r.status_code, urlparse(url).netloc, txt))
@@ -48,6 +58,8 @@ def _check(r, url):
 def _request(method, url, sess=None, tries=3, **kw):
     """Requête avec nouvel essai après une coupure réseau ou une erreur 5xx passagère."""
     s = sess or session()
+    # un identifiant envoyé en POST ne doit pas suivre une redirection
+    kw["allow_redirects"] = method == "GET" and not kw.get("headers")
     for attempt in range(tries):
         try:
             r = s.request(method, url, timeout=TIMEOUT, **kw)
@@ -76,8 +88,10 @@ def post_form(url, data, sess=None):
 
 
 def _host_ok(url, domains):
-    host = urlparse(url).hostname or ""
-    return any(host == d or host.endswith("." + d) for d in domains)
+    """Domaine autorisé, en HTTPS, d'après l'URL telle que `requests` l'enverra vraiment."""
+    u = parse_url(requests.Request("GET", url).prepare().url)
+    host = (u.host or "").lower()
+    return u.scheme == "https" and any(host == d or host.endswith("." + d) for d in domains)
 
 
 def _open(s, url, headers, auth_domains, pos):

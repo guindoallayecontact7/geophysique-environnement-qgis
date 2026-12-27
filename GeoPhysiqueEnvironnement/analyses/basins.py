@@ -241,7 +241,7 @@ def run_auto(params, ctx, fb):
     _common_params(res, st, grid, p)
     min_cells = km2_to_cells(p["min_area_km2"], grid)
     res.add_param(_t("Superficie minimale des bassins"), p["min_area_km2"], "km²")
-    res.add_param(_t("Exclure les bassins touchant le bord"), "oui" if p["exclude_edge"] else "non")
+    res.add_param(_t("Exclure les bassins touchant le bord"), _t("oui") if p["exclude_edge"] else _t("non"))
     labels, outs = hy.auto_basins(st.model, min_cells)
     n_candidates = int(hy.terminal_cells(st.model).size)
     res.add_summary(_t("Sorties hydrologiques potentielles (cellules terminales)"), n_candidates, "")
@@ -270,7 +270,7 @@ def run_auto(params, ctx, fb):
     for i in ids:
         s = outlets[i]
         x, y = grid.rc_to_xy(s // nc, s % nc)
-        kind = "puits" if st.model.sinks[s] else _t("bord du MNT")
+        kind = _t("puits") if st.model.sinks[s] else _t("bord du MNT")
         pts.append((float(x), float(y), {"id": i, "type": kind, "aire_km2": cells_to_km2(float(st.acc_d8.ravel()[s]), grid)}))
     V.write_points(gpkg, "exutoires", grid.wkt, [("id", int), ("type", str), ("aire_km2", float)], pts)
     res.add_layer(LayerSpec(gpkg, _t("Exutoires détectés"), "vector", "exutoires",
@@ -452,7 +452,7 @@ def run_subbasins(params, ctx, fb):
                           _t("conforme") if sum(1 for d in downstream.values() if d == 0) == 1 else _t("à vérifier")]]))
     res.add_table(_wide_table(_t("Tableau comparatif des sous-bassins"), rows, ("parent", "aval", "ordre")))
     res.add_table(Table(_t("Relations amont-aval"), [_t("Sous-bassin"), _t("Aval"), _t("Amont"), _t("Ordre de Strahler à l'exutoire")],
-                        [[i, downstream[i] or "exutoire", ",".join(str(u) for u in sorted(upstream[i])) or "-",
+                        [[i, downstream[i] or _t("exutoire"), ",".join(str(u) for u in sorted(upstream[i])) or "-",
                           int(net.strahler[outlets[i]])] for i in ids]))
     res.add_table(definitions_table())
     res.add_summary(_t("Nombre de sous-bassins"), len(ids), "")

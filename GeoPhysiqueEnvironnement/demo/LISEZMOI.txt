@@ -1,0 +1,7 @@
+Exemple de TGS - TerraGeo Science / Example data
+
+wegnia_copernicus_90m.tif : MNT du secteur de Wegnia (Mali), Copernicus DEM GLO-30 moyenné à 90 m, UTM 29N.
+DEM of the Wegnia area (Mali), Copernicus DEM GLO-30 averaged to 90 m, UTM 29N.
+
+(c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS
+by the European Union and ESA; all rights reserved.

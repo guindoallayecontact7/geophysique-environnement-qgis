@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Panneau principal : navigation par rubriques, MNT actif, tâches, journal."""
 import datetime
+import html
 import os
 import shutil
 import tempfile
@@ -8,24 +9,25 @@ import tempfile
 from qgis.PyQt.QtCore import Qt, QSettings
 from qgis.PyQt.QtWidgets import (
     QApplication, QDockWidget, QFileDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox,
-    QProgressBar, QPushButton, QScrollArea, QSplitter, QStackedWidget, QTextEdit, QVBoxLayout, QWidget, QFrame,
+    QProgressBar, QPushButton, QScrollArea, QSplitter, QStackedWidget, QPlainTextEdit, QVBoxLayout, QWidget, QFrame,
 )
 from qgis.core import Qgis, QgsApplication, QgsProject, QgsRasterLayer, QgsMapLayerProxyModel
 from qgis.gui import QgsMapLayerComboBox, QgsRasterBandComboBox
 
 from ..i18n import _t, LANG
+from ..acquisition.http import redact
 from ..analyses.common import Context
 from ..engines import statistics as ST, report as R, providers as P
 from ..engines.results import ResultRegistry
 from .layers import add_result_layers, project_layer
 from .mapping import MapBuilder, export_all, export_result_bundle
-from .maptools import PointTool, LineTool
+from .maptools import PointTool, LineTool, RectTool
 from .pages import PAGES, _filter
 from .tasks import JobTask
 from .widgets import TableDialog
 
 SETTINGS_PREFIX = "GeoPhysiqueEnvironnement/"
-MIN_WIDTH = 760       # en dessous, certaines rubriques défilent horizontalement
+MIN_WIDTH = 640       # l'accueil tient en entier ; les rubriques plus larges défilent
 PREFERRED_WIDTH = 820  # largeur à l'ouverture
 DEFAULT_SETTINGS = {
     "workspace": os.path.join(os.path.expanduser("~"), "GeoPhysique_Environnement"),
@@ -81,7 +83,7 @@ class MainDock(QDockWidget):
         v = QVBoxLayout(root)
         v.setContentsMargins(4, 4, 4, 4)
         head = QHBoxLayout()
-        head.addWidget(QLabel("<b>MNT</b>"))
+        head.addWidget(QLabel("<b>{}</b>".format(_t("MNT"))))
         self.dem = QgsMapLayerComboBox()
         self.dem.setFilters(_filter("RasterLayer"))
         self.dem.setToolTip(_t("Modèle numérique de terrain utilisé par toutes les rubriques"))
@@ -101,8 +103,6 @@ class MainDock(QDockWidget):
         h = QHBoxLayout(body)
         h.setContentsMargins(0, 0, 0, 0)
         self.nav = QListWidget()
-        self.nav.setMaximumWidth(175)
-        self.nav.setMinimumWidth(140)
         self.stack = QStackedWidget()
         self.pages = {}
         for cls in PAGES:
@@ -114,6 +114,7 @@ class MainDock(QDockWidget):
             sc.setWidget(page)
             self.stack.addWidget(sc)
             self.nav.addItem(QListWidgetItem(page.caption))
+        self.nav.setFixedWidth(self.nav.sizeHintForColumn(0) + 14)
         self.nav.currentRowChanged.connect(self._on_nav)
         h.addWidget(self.nav)
         h.addWidget(self.stack, 1)
@@ -132,7 +133,7 @@ class MainDock(QDockWidget):
         self.cancel_btn.clicked.connect(self.cancel)
         pr.addWidget(self.cancel_btn)
         bl.addLayout(pr)
-        self.logbox = QTextEdit()
+        self.logbox = QPlainTextEdit()
         self.logbox.setReadOnly(True)
         self.logbox.setPlaceholderText(_t("Journal des traitements"))
         bl.addWidget(self.logbox)
@@ -185,7 +186,7 @@ class MainDock(QDockWidget):
 
     # ------------------------------------------------------------------ messages
     def log(self, text):
-        self.logbox.append("[{}] {}".format(datetime.datetime.now().strftime("%H:%M:%S"), text))
+        self.logbox.appendPlainText("[{}] {}".format(datetime.datetime.now().strftime("%H:%M:%S"), redact(text)))
 
     def warn(self, text):
         self.log("⚠ " + text)
@@ -276,7 +277,7 @@ class MainDock(QDockWidget):
                 return
             first = msg.strip().splitlines()[0] if msg else _t("Erreur")
             self.log("✘ {} : {}".format(description, msg))
-            self.iface.messageBar().pushCritical("TGS", "{} : {}".format(description, first))
+            self.iface.messageBar().pushCritical("TGS", html.escape("{} : {}".format(description, first)))
 
         self.task = JobTask("TGS - " + description, fn, params, self.ctx, done, failed)
         self.task.progressChanged.connect(lambda v: self.progress.setValue(int(v)))
@@ -293,7 +294,8 @@ class MainDock(QDockWidget):
     # ------------------------------------------------------------------ outils de carte
     def _set_tool(self, tool):
         canvas = self.iface.mapCanvas()
-        self._prev_tool = canvas.mapTool()
+        if not isinstance(canvas.mapTool(), (PointTool, LineTool, RectTool)):
+            self._prev_tool = canvas.mapTool()
         self._tool = tool
         canvas.setMapTool(tool)
 

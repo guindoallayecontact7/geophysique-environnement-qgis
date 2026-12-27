@@ -16,9 +16,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.dirname(HERE)
 sys.path.insert(0, os.path.dirname(PKG))
 
+from GeoPhysiqueEnvironnement.acquisition import http as H  # noqa: E402
 from GeoPhysiqueEnvironnement.analyses import watershed as W  # noqa: E402
 from GeoPhysiqueEnvironnement.analyses.common import Context  # noqa: E402
-from GeoPhysiqueEnvironnement.core import grid as G  # noqa: E402
+from GeoPhysiqueEnvironnement.core import grid as G, hydrology as hy  # noqa: E402
 
 FILL = {"fill": "fill", "max_depth": None}
 
@@ -115,6 +116,80 @@ class OneClickTests(unittest.TestCase):
         # versants inclinés : le bassin est un peu moins large que le rectangle théorique de 4 800 km²
         self.assertGreater(area, 3500)
         self.assertLess(area, 5000)
+
+    def test_large_basin_uses_smaller_steps(self):
+        """Doubler dépasserait la limite de cellules : la fenêtre grandit par pas plus petits."""
+        old = W.COARSE_M, W.FINE_M, W.MAX_CELLS
+        W.COARSE_M, W.FINE_M, W.MAX_CELLS = 500.0, 250.0, 50000
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                path, complete = W.locate(Context(d), 500000.0, 1400000.0, 32629, 800.0, d, FILL, G.Feedback(),
+                                          lambda src, b, epsg, res, folder, fb: valley(b, res, d))
+        finally:
+            W.COARSE_M, W.FINE_M, W.MAX_CELLS = old
+        self.assertTrue(complete)
+
+    def test_coarse_result_kept_when_fine_dem_fails(self):
+        old = W.COARSE_M, W.FINE_M
+        W.COARSE_M, W.FINE_M = 500.0, 250.0
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                def fetch(src, bounds, epsg, res, folder, fb):
+                    if src == "cop30":
+                        raise RuntimeError("coupure")
+                    return valley(bounds, res, d)
+                path, complete = W.locate(Context(d), 500000.0, 1400000.0, 32629, 800.0, d, FILL, G.Feedback(), fetch)
+        finally:
+            W.COARSE_M, W.FINE_M = old
+        self.assertTrue(complete)
+        self.assertIn("v_500", path)
+
+
+def merge_reference(model, seeds, outlet, min_cells):
+    """Version directe : tout est recalculé après chaque fusion."""
+    seeds = [int(s) for s in seeds]
+    while True:
+        lab = hy.label_basins(model, np.array(seeds))
+        cnt = np.bincount(lab, minlength=len(seeds) + 1)[1:]
+        cand = [(cnt[i], i) for i, s in enumerate(seeds) if s != outlet and cnt[i] < min_cells]
+        if not cand:
+            return np.array(seeds, np.int64), lab
+        seeds.pop(min(cand)[1])
+
+
+class MergeTests(unittest.TestCase):
+    def test_same_result_as_direct_version(self):
+        rng = np.random.default_rng(5)
+        for k in range(12):
+            z = rng.random((40, 50)).cumsum(0).cumsum(1) * 0.01 + rng.random((40, 50)) * 3
+            ok = np.ones(z.shape, bool)
+            filled, sinks, _ = hy.fill_depressions(z, ok, 30.0, 30.0, None, G.Feedback())
+            model = hy.route_d8(filled, ok, 30.0, 30.0, sinks, G.Feedback())
+            acc = hy.accumulate_d8(model)
+            net = hy.extract_streams(model, acc, 8.0, G.Feedback())
+            outlet = int(np.nanargmax(acc))
+            mask = hy.label_basins(model, [outlet]) == 1
+            seeds = hy.subbasin_seeds(model, net, mask, outlet, "liens")
+            for limit in (5, 20, 60, 5000):
+                a, la = hy.merge_small_subbasins(model, seeds, outlet, limit)
+                b, lb = merge_reference(model, seeds, outlet, limit)
+                np.testing.assert_array_equal(a, b)
+                np.testing.assert_array_equal(la, lb)
+
+
+class HttpTests(unittest.TestCase):
+    def test_redact_signed_urls(self):
+        for text in ("x https://a.blob.core.windows.net/c/f.tif?sig=ABC y", "Max retries (url: /c/f.tif?sig=ABC)",
+                     "/vsicurl/https://dds.usgs.gov/download/ABC/f"):
+            self.assertNotIn("ABC", H.redact(text))
+
+    @unittest.skipIf(H.requests is None, "requests absent")
+    def test_token_only_to_allowed_https_hosts(self):
+        dom = ["earthdata.nasa.gov"]
+        self.assertTrue(H._host_ok("https://data.earthdata.nasa.gov/x", dom))
+        for url in ("http://data.earthdata.nasa.gov/x", "https://evil.example\\@data.earthdata.nasa.gov/x",
+                    "https://earthdata.nasa.gov.evil.example/x"):
+            self.assertFalse(H._host_ok(url, dom), url)
 
 
 if __name__ == "__main__":

@@ -912,7 +912,7 @@ class StatisticsPage(Page):
 
 # ==========================================================================
 class SettingsPage(Page):
-    key, caption = "settings", _t("Paramètres")
+    key, caption = "settings", _t("Réglages")
 
     def build(self):
         s = self.dock.settings

@@ -108,7 +108,7 @@ def fmt(v, precision=None, decimal=None):
     if v is None:
         return ""
     if isinstance(v, (bool, np.bool_)):
-        return "oui" if v else "non"
+        return _t("oui") if v else _t("non")
     if isinstance(v, (int, np.integer)):
         return str(int(v))
     if isinstance(v, (float, np.floating)):

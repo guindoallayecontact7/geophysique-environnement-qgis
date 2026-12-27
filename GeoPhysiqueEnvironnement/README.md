@@ -21,7 +21,8 @@ Sélectionner le MNT en haut du panneau. Pour les calculs surfaciques, utiliser 
 
 | Rubrique | Contenu |
 |---|---|
-| Tableau de bord | Moteurs disponibles, analyses de la session, exportation globale |
+| Accueil | Bassin versant en un clic, exemple hors ligne, langue |
+| Session et exportation | Moteurs disponibles, analyses de la session, exportation globale |
 | Acquisition de données | Zone d'étude, recherche et téléchargement de MNT, Landsat, Sentinel et ALOS PALSAR, découpe et reprojection ([détails](docs/ACQUISITION.md)) |
 | Gestion des MNT | Contrôles SCR/unités/résolution/NoData, reprojection, découpage par masque |
 | Analyse topographique | Hypsométrie, pentes, expositions, ombrages, courbes de niveau, relief relatif |
@@ -33,7 +34,7 @@ Sélectionner le MNT en haut du panneau. Pour les calculs surfaciques, utiliser 
 | Profils topographiques | Profils tracés, lignes de couche et cours d'eau ; comparaison et export |
 | Cartographie automatique | Cartes mises en page et atlas PDF |
 | Statistiques | Tableaux, comparaison des bassins, exports TXT, CSV, Excel et PDF |
-| Paramètres | Répertoire de sortie, formats et informations de réalisation |
+| Réglages | Répertoire de sortie, formats et informations de réalisation |
 
 ## Sécurité et bonnes pratiques
 

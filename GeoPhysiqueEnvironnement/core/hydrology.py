@@ -778,16 +778,44 @@ def subbasin_seeds(model, net, basin_mask, outlet, method, acc_cells=None, param
 
 def merge_small_subbasins(model, seeds, outlet, min_cells):
     """Retire itérativement l'exutoire du plus petit sous-bassin sous le seuil
-    (il fusionne avec le sous-bassin aval), jusqu'à ce que tous atteignent le seuil."""
-    seeds = list(int(s) for s in seeds)
-    while True:
-        lab = label_basins(model, np.array(seeds))
-        cnt = np.bincount(lab, minlength=len(seeds) + 1)[1:]
-        cand = [(cnt[i], i) for i, s in enumerate(seeds) if s != outlet and cnt[i] < min_cells]
-        if not cand:
-            return np.array(seeds, np.int64), lab
-        _, i = min(cand)
-        seeds.pop(i)
+    (il fusionne avec le sous-bassin aval), jusqu'à ce que tous atteignent le seuil.
+
+    Les bassins ne sont parcourus qu'une fois : une fusion additionne les
+    superficies et rattache les sous-bassins amont à l'aval."""
+    seeds = np.asarray(seeds, np.int64)
+    n = seeds.size
+    lab = label_basins(model, seeds)
+    cnt = np.bincount(lab, minlength=n + 1).astype(np.int64)
+    rec = model.rec[seeds]
+    down = np.zeros(n + 1, np.int64)
+    down[1:] = np.where(rec >= 0, lab[np.where(rec >= 0, rec, 0)], 0)
+    upstream = [[] for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        upstream[down[i]].append(i)
+    into = np.arange(n + 1)             # sous-bassin absorbé → sous-bassin aval
+    fixed = {k + 1 for k in range(n) if seeds[k] == outlet}
+    heap = [(int(cnt[i]), i) for i in range(1, n + 1) if i not in fixed and cnt[i] < min_cells]
+    heapq.heapify(heap)
+    while heap:
+        size, i = heapq.heappop(heap)
+        if into[i] != i or size != cnt[i]:
+            continue                    # entrée périmée : déjà fusionné ou agrandi
+        d = int(down[i])
+        into[i] = d
+        for u in upstream[i]:
+            down[u] = d
+            upstream[d].append(u)
+        if d:
+            cnt[d] += cnt[i]
+            if d not in fixed and cnt[d] < min_cells:
+                heapq.heappush(heap, (int(cnt[d]), d))
+    for i in range(1, n + 1):           # suit les fusions en chaîne
+        while into[i] != into[into[i]]:
+            into[i] = into[into[i]]
+    kept = np.flatnonzero(into[1:] == np.arange(1, n + 1)) + 1
+    number = np.zeros(n + 1, np.int64)
+    number[kept] = np.arange(1, kept.size + 1)
+    return seeds[kept - 1], number[into][lab]
 
 
 def trace_main_channel(model, outlet, labels, ufl_local):

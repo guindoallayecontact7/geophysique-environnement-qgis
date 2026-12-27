@@ -63,7 +63,7 @@ def job_search(params, ctx, fb):
             found = cat.search(src, aoi, params["start"], params["end"], params["cloud_max"], params["limit"],
                                params["creds"].get(src.get("auth")), fb)
         except Exception as exc:  # noqa: BLE001 - une source en panne ne bloque pas les autres
-            errors.append("{} : {}".format(src["label"], exc))
+            errors.append("{} : {}".format(src["label"], H.redact(exc)))
             continue
         for s in found:
             s["coverage"] = coverage(s.get("geometry"), aoi_g)
@@ -107,7 +107,7 @@ def warp_to_zone(sources, dest, aoi, srs_mode, project_wkt, cut_shape, fb, resam
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     first = gdal.Open(sources[0])
     if first is None:
-        raise RuntimeError(_t("GDAL ne peut pas lire {}").format(sources[0]))
+        raise RuntimeError(H.redact(_t("GDAL ne peut pas lire {}").format(sources[0])))
     src_wkt = first.GetProjection()
     first = None
     dst = _dst_srs(srs_mode, aoi, src_wkt, project_wkt)
@@ -160,8 +160,8 @@ def _readable(path):
     return None
 
 
-def _safe(name):
-    return re.sub(r"[^A-Za-z0-9_.-]+", "_", name)[:80]
+def _safe(name, limit=80):
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", name)[:limit]
 
 
 def _ext(url, a):
@@ -234,7 +234,8 @@ def _download(params, fb):
                 outputs.append(dest)
                 rasters.append((dest, "{} {} {}".format(src["label"], sc["date"], key).strip(), src["kind"]))
             else:
-                fname = asset.get("filename") or (_safe(key) + _ext(url, asset))
+                stem, ext = os.path.splitext(asset.get("filename") or "")
+                fname = _safe(stem, 150) + _safe(ext) if stem else _safe(key) + _ext(url, asset)
                 dest = os.path.join(folder, fname)
                 fb.info(_t("Téléchargement : {} ({})").format(label, H.human_size(asset.get("size")) or _t("taille inconnue")))
 
@@ -257,8 +258,8 @@ def _download(params, fb):
         except Exception as exc:  # noqa: BLE001 - on poursuit avec les fichiers suivants
             if fb.is_canceled():
                 fb.check()
-            errors.append("{} : {}".format(label, exc))
-            fb.info("✘ {} : {}".format(label, exc))
+            errors.append("{} : {}".format(label, H.redact(exc)))
+            fb.info("✘ " + errors[-1])
         fb.progress(base_pct + 100.0 / n)
     for sid, parts in dem_parts.items():
         fb.check()
@@ -273,7 +274,7 @@ def _download(params, fb):
         except Exception as exc:  # noqa: BLE001
             if fb.is_canceled():
                 fb.check()
-            errors.append(_t("MNT {} : {}").format(src["label"], exc))
+            errors.append(_t("MNT {} : {}").format(src["label"], H.redact(exc)))
     _write_journal(root, stamp, params, outputs, errors)
     return {"outputs": outputs, "rasters": rasters, "errors": errors, "folder": root}
 
